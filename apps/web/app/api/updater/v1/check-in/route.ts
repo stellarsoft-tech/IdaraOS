@@ -253,6 +253,9 @@ export async function POST(request: NextRequest) {
       adminCredential,
       webFilteringLists,
       quarantine,
+      // Vulnerability management (agent 1.12.0+): the hash of the inventory we hold for this device.
+      // The agent re-uploads its software inventory only when its own hash differs.
+      inventoryHash: updatedDevice.inventoryHash,
     })
   } catch (error) {
     console.error("[Updater] Check-in failed:", error)

@@ -170,6 +170,12 @@ export const routes: Record<string, RouteConfig> = {
     parent: "security",
     description: "Winget update schedule, run now, and per-device update logs",
   },
+  "security.vulnerabilities": {
+    path: "/security/vulnerabilities",
+    label: "Vulnerabilities",
+    parent: "security",
+    description: "CVEs on agent devices - Windows, desktop apps and npm packages",
+  },
   "security.frameworks": {
     path: "/security/frameworks",
     label: "Frameworks (IMS)",

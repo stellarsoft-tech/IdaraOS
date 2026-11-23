@@ -19,6 +19,10 @@
            idempotently and enforced from a fixed allowlist of policy types
          - agentUpdate: when the server ships a newer agent, the version + SHA-256 of its official
            script, which this agent downloads (verifying the hash) and uses to replace itself
+         - inventoryHash: the hash of the software inventory IdaraOS holds for this device. At most
+           every few hours the agent collects its inventory (Windows build, installed apps, Node.js
+           runtimes, npm packages) and uploads it only when the hash changed - for vulnerability
+           management. Read-only: nothing is installed or changed.
 
     The server never sends a command - only validated winget package IDs, action keys and policy
     types from a fixed allowlist, and (for self-update) the server's own script, hash-verified. The
@@ -36,7 +40,7 @@
 param([switch]$Pair)
 
 $ErrorActionPreference = "Stop"
-$AgentVersion = "1.11.0"
+$AgentVersion = "1.12.0"
 
 $BaseDir = Join-Path $env:ProgramData "IdaraOS\Agent"
 $ConfigPath = Join-Path $BaseDir "config.json"
@@ -142,6 +146,12 @@ function Get-State {
     # Internet quarantine flag (1.9.0): whether we currently block outbound except IdaraOS.
     if (-not ($state.PSObject.Properties.Name -contains "quarantine")) {
         $state | Add-Member -NotePropertyName "quarantine" -NotePropertyValue $false -Force
+    }
+    # Software inventory (1.12.0): hash of the last inventory uploaded, and when we last collected one.
+    foreach ($prop in @("inventoryHash", "inventoryCollectedAt")) {
+        if (-not ($state.PSObject.Properties.Name -contains $prop)) {
+            $state | Add-Member -NotePropertyName $prop -NotePropertyValue $null -Force
+        }
     }
     return $state
 }
@@ -1499,6 +1509,315 @@ function Update-AgentScript($Update, [string]$Authorization) {
 }
 
 # ============================================================================
+# SOFTWARE INVENTORY (vulnerability management, 1.12.0)
+# ============================================================================
+# Read-only. Collects what's installed so IdaraOS can match it against public vulnerability feeds
+# (Microsoft MSRC, NVD, OSV.dev): the exact Windows build, installed apps (registry + Store), Node.js
+# runtimes, and npm packages - globally installed ones plus those pinned in package-lock.json /
+# pnpm-lock.yaml files under users' code folders. Uploaded only when it changed (hash compared with
+# what the server holds), collected at most every $InventoryEveryHours.
+
+$InventoryEveryHours = 4
+# Folders under each user profile searched for lockfiles, how deep, and caps that keep the scan cheap
+$CodeFolderNames = @("source", "repos", "Projects", "projects", "dev", "code", "src", "git", "workspace", "Documents\GitHub")
+$LockfileMaxDepth = 6
+$MaxLockfiles = 300
+$MaxPackages = 50000
+$MaxLockfileBytes = 30MB
+$LockfileScanSeconds = 90
+$SkipDirNames = @("node_modules", ".git", ".next", "bin", "obj", "dist", "build", ".cache", "packages-cache", ".pnpm-store")
+
+# Test-Path that treats "access denied" as "not there" ($ErrorActionPreference is Stop in this script)
+function Test-PathSafe {
+    param([string]$Path, [Microsoft.PowerShell.Commands.TestPathType]$PathType = "Any")
+    try { return [bool](Test-Path -LiteralPath $Path -PathType $PathType -ErrorAction Stop) } catch { return $false }
+}
+
+function Get-OsInventory {
+    $cv = Get-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion" -ErrorAction SilentlyContinue
+    $build = $null
+    if ($cv -and $cv.CurrentBuildNumber) {
+        $ubr = 0
+        if ($cv.PSObject.Properties.Name -contains "UBR") { $ubr = [int]$cv.UBR }
+        $build = "10.0.{0}.{1}" -f $cv.CurrentBuildNumber, $ubr
+    }
+    # The real CPU architecture, even if this PowerShell is 32-bit
+    $arch = $env:PROCESSOR_ARCHITEW6432
+    if (-not $arch) { $arch = $env:PROCESSOR_ARCHITECTURE }
+    $caption = $null
+    try { $caption = [string](Get-CimInstance Win32_OperatingSystem).Caption } catch { }
+    $displayVersion = $null
+    if ($cv) {
+        if ($cv.PSObject.Properties.Name -contains "DisplayVersion") { $displayVersion = [string]$cv.DisplayVersion }
+        elseif ($cv.PSObject.Properties.Name -contains "ReleaseId") { $displayVersion = [string]$cv.ReleaseId }
+    }
+    return @{ build = $build; displayVersion = $displayVersion; arch = $arch; caption = $caption }
+}
+
+function Get-UserProfilePaths {
+    # Real user profiles only (not system/service accounts)
+    $paths = @()
+    try {
+        foreach ($p in Get-CimInstance Win32_UserProfile -ErrorAction Stop) {
+            if ($p.Special -or -not $p.LocalPath) { continue }
+            if (Test-PathSafe $p.LocalPath) { $paths += [string]$p.LocalPath }
+        }
+    } catch {
+        $paths = @(Get-ChildItem -Path "$env:SystemDrive\Users" -Directory -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -notin @("Public", "Default", "Default User", "All Users") } | ForEach-Object { $_.FullName })
+    }
+    return $paths
+}
+
+function Get-InstalledApps {
+    $keys = @(
+        "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*",
+        "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*"
+    )
+    # Per-user installs (e.g. VS Code user setup, Zoom) in loaded user hives
+    foreach ($sid in Get-ChildItem -Path "Registry::HKEY_USERS" -ErrorAction SilentlyContinue) {
+        if ($sid.PSChildName -match '^S-1-5-21-[\d-]+$') {
+            $keys += "Registry::HKEY_USERS\$($sid.PSChildName)\Software\Microsoft\Windows\CurrentVersion\Uninstall\*"
+        }
+    }
+    $apps = @{}
+    foreach ($key in $keys) {
+        foreach ($item in Get-ItemProperty -Path $key -ErrorAction SilentlyContinue) {
+            $name = [string]$item.DisplayName
+            if (-not $name) { continue }
+            # Skip Windows components and update entries that hang off a parent product
+            if ($item.SystemComponent -eq 1 -or $item.ParentKeyName -or $item.ReleaseType -match 'Update|Hotfix') { continue }
+            $version = [string]$item.DisplayVersion
+            $apps["$name|$version"] = @{ name = $name.Trim(); version = $version.Trim(); publisher = ([string]$item.Publisher).Trim(); source = "registry" }
+        }
+    }
+    # Store (MSIX/Appx) apps, excluding frameworks and resource packs
+    try {
+        foreach ($pkg in Get-AppxPackage -AllUsers -ErrorAction Stop) {
+            if ($pkg.IsFramework -or $pkg.IsResourcePackage) { continue }
+            $apps["$($pkg.Name)|$($pkg.Version)"] = @{ name = [string]$pkg.Name; version = [string]$pkg.Version; publisher = [string]$pkg.PublisherId; source = "appx" }
+        }
+    } catch { }
+    return @($apps.Values)
+}
+
+function Get-NodeRoots {
+    # Node.js installs: the official installer and nvm-windows versions (machine NVM_HOME + per-user)
+    $roots = @()
+    $official = Join-Path $env:ProgramFiles "nodejs"
+    if (Test-PathSafe (Join-Path $official "node.exe")) { $roots += $official }
+    $nvmHomes = @()
+    $machineNvm = [Environment]::GetEnvironmentVariable("NVM_HOME", "Machine")
+    if ($machineNvm) { $nvmHomes += $machineNvm }
+    # nvm-windows installed per user records NVM_HOME in that user's environment (loaded hives only)
+    foreach ($sid in Get-ChildItem -Path "Registry::HKEY_USERS" -ErrorAction SilentlyContinue) {
+        if ($sid.PSChildName -notmatch '^S-1-5-21-[\d-]+$') { continue }
+        try {
+            $userNvm = (Get-ItemProperty -Path "Registry::HKEY_USERS\$($sid.PSChildName)\Environment" -Name NVM_HOME -ErrorAction Stop).NVM_HOME
+            if ($userNvm -and $userNvm -notmatch '%') { $nvmHomes += [string]$userNvm }
+        } catch { }
+    }
+    $nvmHomes += Join-Path $env:ProgramData "nvm"
+    foreach ($userPath in Get-UserProfilePaths) { $nvmHomes += Join-Path $userPath "AppData\Roaming\nvm"; $nvmHomes += Join-Path $userPath "AppData\Local\nvm" }
+    foreach ($nvm in ($nvmHomes | Select-Object -Unique)) {
+        # Versions live in NVM_HOME\v22.x.y (nvm-windows 1.x) or NVM_HOME\installs\v22.x.y (newer)
+        foreach ($base in @($nvm, (Join-Path $nvm "installs"))) {
+            if (-not (Test-PathSafe $base)) { continue }
+            foreach ($dir in Get-ChildItem -LiteralPath $base -Directory -Filter "v*" -ErrorAction SilentlyContinue) {
+                if (Test-PathSafe (Join-Path $dir.FullName "node.exe")) { $roots += $dir.FullName }
+            }
+        }
+    }
+    return @($roots | Select-Object -Unique)
+}
+
+function Get-NodeRuntimes([string[]]$Roots) {
+    $runtimes = @{}
+    foreach ($root in $Roots) {
+        $version = $null
+        try { $version = [string](Get-Item -LiteralPath (Join-Path $root "node.exe")).VersionInfo.ProductVersion } catch { }
+        if (-not $version -and (Split-Path $root -Leaf) -match '^v(\d+\.\d+\.\d+)$') { $version = $Matches[1] }
+        if ($version) {
+            $version = $version.TrimStart("v")
+            $runtimes[$version] = @{ name = "Node.js"; version = $version; publisher = "Node.js"; source = "node" }
+        }
+    }
+    return @($runtimes.Values)
+}
+
+function Read-PackageJson([string]$Path) {
+    try {
+        $pkg = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($pkg.name -and $pkg.version) { return @{ name = [string]$pkg.name; version = [string]$pkg.version } }
+    } catch { }
+    return $null
+}
+
+function Get-GlobalNpmPackages([string[]]$NodeRoots) {
+    # Top-level packages in each global node_modules (incl. @scope/name)
+    $dirs = @()
+    foreach ($root in $NodeRoots) { $dirs += Join-Path $root "node_modules" }
+    foreach ($userPath in Get-UserProfilePaths) { $dirs += Join-Path $userPath "AppData\Roaming\npm\node_modules" }
+    $packages = @()
+    foreach ($dir in ($dirs | Select-Object -Unique)) {
+        if (-not (Test-PathSafe $dir)) { continue }
+        foreach ($entry in Get-ChildItem -LiteralPath $dir -Directory -ErrorAction SilentlyContinue) {
+            $candidates = @($entry.FullName)
+            if ($entry.Name.StartsWith("@")) {
+                $candidates = @(Get-ChildItem -LiteralPath $entry.FullName -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+            }
+            foreach ($pkgDir in $candidates) {
+                $pkg = Read-PackageJson (Join-Path $pkgDir "package.json")
+                if ($pkg) { $packages += @{ ecosystem = "npm"; name = $pkg.name; version = $pkg.version; source = "npm-global"; location = $dir } }
+            }
+        }
+    }
+    return $packages
+}
+
+function Find-Lockfiles {
+    # Breadth-first under each user's code folders, never descending into node_modules/.git/build output
+    $found = New-Object System.Collections.Generic.List[string]
+    $deadline = (Get-Date).AddSeconds($LockfileScanSeconds)
+    $queue = New-Object System.Collections.Generic.Queue[object]
+    foreach ($userPath in Get-UserProfilePaths) {
+        foreach ($name in $CodeFolderNames) {
+            $path = Join-Path $userPath $name
+            if (Test-PathSafe $path -PathType Container) { $queue.Enqueue(@($path, 0)) }
+        }
+    }
+    while ($queue.Count -gt 0 -and $found.Count -lt $MaxLockfiles -and (Get-Date) -lt $deadline) {
+        $item = $queue.Dequeue()
+        $dir = [string]$item[0]
+        $depth = [int]$item[1]
+        foreach ($lock in @("package-lock.json", "pnpm-lock.yaml")) {
+            $file = Join-Path $dir $lock
+            if (Test-PathSafe $file -PathType Leaf) { $found.Add($file) }
+        }
+        if ($depth -ge $LockfileMaxDepth) { continue }
+        foreach ($child in Get-ChildItem -LiteralPath $dir -Directory -Force -ErrorAction SilentlyContinue) {
+            # Skip reparse points (junctions/symlinks) to avoid loops
+            if ($child.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+            if ($SkipDirNames -contains $child.Name) { continue }
+            $queue.Enqueue(@($child.FullName, ($depth + 1)))
+        }
+    }
+    return $found.ToArray()
+}
+
+function Get-PackageLockPackages([string]$Path) {
+    # JavaScriptSerializer, not ConvertFrom-Json: lockfile v2/v3 has a "" key that 5.1 can't parse
+    Add-Type -AssemblyName System.Web.Extensions
+    $serializer = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+    $serializer.MaxJsonLength = [int]::MaxValue
+    $lock = $serializer.DeserializeObject([IO.File]::ReadAllText($Path))
+    $result = @{}
+    if ($lock.ContainsKey("packages")) {
+        # v2/v3: { "node_modules/a": { version }, "node_modules/a/node_modules/b": { version } }
+        foreach ($key in $lock["packages"].Keys) {
+            if (-not $key -or $key -notmatch 'node_modules/') { continue }
+            $entry = $lock["packages"][$key]
+            if ($entry.ContainsKey("link") -and $entry["link"]) { continue }
+            # Registry versions only (skip "file:", git and tarball references)
+            if (-not $entry.ContainsKey("version") -or ([string]$entry["version"]) -notmatch '^\d') { continue }
+            $name = $key.Substring($key.LastIndexOf("node_modules/") + 13)
+            if ($entry.ContainsKey("name") -and $entry["name"]) { $name = [string]$entry["name"] }
+            $result["$name@$($entry['version'])"] = @{ name = $name; version = [string]$entry["version"] }
+        }
+    } elseif ($lock.ContainsKey("dependencies")) {
+        # v1: nested { dependencies: { a: { version, dependencies: {...} } } }
+        $stack = New-Object System.Collections.Stack
+        $stack.Push($lock["dependencies"])
+        while ($stack.Count -gt 0) {
+            $deps = $stack.Pop()
+            foreach ($name in $deps.Keys) {
+                $entry = $deps[$name]
+                if ($entry.ContainsKey("version") -and ([string]$entry["version"]) -match '^\d') {
+                    $result["$name@$($entry['version'])"] = @{ name = [string]$name; version = [string]$entry["version"] }
+                }
+                if ($entry.ContainsKey("dependencies")) { $stack.Push($entry["dependencies"]) }
+            }
+        }
+    }
+    return @($result.Values)
+}
+
+function Get-PnpmLockPackages([string]$Path) {
+    # Keys under packages:/snapshots: - v9 "name@1.2.3", "'@scope/name@1.2.3(peer@1)'"; v6 "/name@1.2.3"; v5 "/name/1.2.3"
+    $result = @{}
+    $inSection = $false
+    foreach ($line in [IO.File]::ReadLines($Path)) {
+        if ($line -match '^(packages|snapshots):\s*$') { $inSection = $true; continue }
+        if ($line -match '^\S') { $inSection = $false; continue }
+        if (-not $inSection) { continue }
+        if ($line -match "^  ['""]?/?((?:@[^/\s'""]+/)?[^@/\s'""(]+)[@/](\d[^\s'""():]*)") {
+            $result["$($Matches[1])@$($Matches[2])"] = @{ name = $Matches[1]; version = $Matches[2] }
+        }
+    }
+    return @($result.Values)
+}
+
+function Get-ProjectNpmPackages {
+    $packages = New-Object System.Collections.Generic.List[object]
+    foreach ($file in Find-Lockfiles) {
+        if ($packages.Count -ge $MaxPackages) { break }
+        try {
+            if ((Get-Item -LiteralPath $file).Length -gt $MaxLockfileBytes) { continue }
+            $entries = if ($file.EndsWith(".yaml")) { Get-PnpmLockPackages $file } else { Get-PackageLockPackages $file }
+            $project = Split-Path $file -Parent
+            foreach ($e in $entries) {
+                if ($packages.Count -ge $MaxPackages) { break }
+                $packages.Add(@{ ecosystem = "npm"; name = $e.name; version = $e.version; source = "npm-project"; location = $project })
+            }
+        } catch {
+            Write-Log ("  inventory: couldn't read {0}: {1}" -f $file, $_.Exception.Message) "WARN"
+        }
+    }
+    return $packages.ToArray()
+}
+
+function Get-SoftwareInventory {
+    $nodeRoots = Get-NodeRoots
+    $software = @(Get-InstalledApps) + @(Get-NodeRuntimes $nodeRoots)
+    $packages = @(Get-GlobalNpmPackages $nodeRoots) + @(Get-ProjectNpmPackages)
+    # Stable order so the hash only changes when the inventory does
+    $software = @($software | Sort-Object { $_.source }, { $_.name }, { $_.version })
+    $packages = @($packages | Sort-Object { $_.source }, { $_.location }, { $_.name }, { $_.version })
+    $os = Get-OsInventory
+    # Hash a canonical form (fixed key order) so the same inventory always hashes the same
+    $canonical = (@(
+        "$($os.build)|$($os.displayVersion)|$($os.arch)"
+        $software | ForEach-Object { "$($_.source)|$($_.name)|$($_.version)" }
+        $packages | ForEach-Object { "$($_.source)|$($_.location)|$($_.name)|$($_.version)" }
+    ) -join "`n")
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    $hash = ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($canonical)))).Replace("-", "").ToLower()
+    return @{ hash = $hash; os = $os; software = $software; packages = $packages }
+}
+
+function Sync-Inventory($State, [string]$ServerHash, [string]$Authorization) {
+    # Collect when the server doesn't hold our last upload, or our last collection is old enough
+    $due = $true
+    if ($State.inventoryCollectedAt -and $ServerHash -and $ServerHash -eq $State.inventoryHash) {
+        $hours = ((Get-Date).ToUniversalTime() - ([datetime]$State.inventoryCollectedAt).ToUniversalTime()).TotalHours
+        $due = $hours -ge $InventoryEveryHours
+    }
+    if (-not $due) { return }
+
+    $started = Get-Date
+    $inventory = Get-SoftwareInventory
+    $State.inventoryCollectedAt = (Get-Date).ToUniversalTime().ToString("o")
+    if ($inventory.hash -eq $ServerHash) {
+        $State.inventoryHash = $inventory.hash
+        Write-Log ("  inventory: unchanged ({0} apps, {1} packages)" -f @($inventory.software).Count, @($inventory.packages).Count)
+        return
+    }
+    Invoke-IdaraOS -Path "/api/updater/v1/inventory" -Body $inventory -Authorization $Authorization | Out-Null
+    $State.inventoryHash = $inventory.hash
+    Write-Log ("  inventory: uploaded {0} apps, {1} packages in {2:n0}s" -f @($inventory.software).Count, @($inventory.packages).Count, ((Get-Date) - $started).TotalSeconds)
+}
+
+# ============================================================================
 # MAIN
 # ============================================================================
 
@@ -1680,6 +1999,12 @@ try {
         }
     }
     Write-Json $StatePath $state
+
+    # Software inventory for vulnerability management: upload when it changed (never fails the run)
+    try {
+        Sync-Inventory $state ([string]$response.inventoryHash) $authorization
+        Write-Json $StatePath $state
+    } catch { Write-Log ("  inventory error: " + $_.Exception.Message) "ERROR" }
 
     # Agent self-update: only when the server offered a newer version (admin-triggered or auto-update)
     if ($response.agentUpdate) {

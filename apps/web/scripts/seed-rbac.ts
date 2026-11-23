@@ -93,6 +93,7 @@ const SYSTEM_ROLES: Record<string, {
       "security.my-elevation": { view: true, create: true },
       "security.software": { view: true, create: true, edit: true, delete: true },
       "security.software-updates": { view: true, edit: true },
+      "security.vulnerabilities": { view: true, edit: true },
       "security.my-vault": { view: true, create: true, edit: true, delete: true },
       "security.vault": { view: true, edit: true },
       // Workflows - Full access

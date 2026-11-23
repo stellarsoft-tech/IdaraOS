@@ -283,6 +283,15 @@ export const softwareUpdateDevices = pgTable(
     quarantinedAt: timestamp("quarantined_at", { withTimezone: true }),
     quarantineManual: boolean("quarantine_manual").notNull().default(false),
 
+    // Vulnerability management (agent 1.12.0+): the exact Windows build (10.0.<build>.<UBR>), the
+    // feature release (e.g. 23H2) and CPU architecture, plus the hash of the last software inventory
+    // the agent uploaded (so it only re-uploads when something changed).
+    osBuild: text("os_build"),
+    osDisplayVersion: text("os_display_version"),
+    osArch: text("os_arch"),
+    inventoryHash: text("inventory_hash"),
+    inventoryAt: timestamp("inventory_at", { withTimezone: true }),
+
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

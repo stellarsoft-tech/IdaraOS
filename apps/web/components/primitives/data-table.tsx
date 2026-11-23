@@ -125,7 +125,10 @@ export function DataTable<TData>({
   // Internal state (used when not in server mode)
   const [internalSorting, setInternalSorting] = React.useState<SortingState>([])
   const [internalFilters, setInternalFilters] = React.useState<ColumnFiltersState>([])
-  const [internalVisibility, setInternalVisibility] = React.useState<VisibilityState>({})
+  // Client mode: `state.columnVisibility` seeds the initial visibility (e.g. hidden search-only columns)
+  const [internalVisibility, setInternalVisibility] = React.useState<VisibilityState>(
+    () => (!serverMode && externalState?.columnVisibility) || {}
+  )
   const [internalSelection, setInternalSelection] = React.useState<RowSelectionState>({})
   const [internalPage, setInternalPage] = React.useState(0)
   const [internalPageSize, setInternalPageSize] = React.useState(10)

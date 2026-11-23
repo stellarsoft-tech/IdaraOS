@@ -2,7 +2,7 @@
 
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
-import { ArrowLeft, Globe, Info, Laptop, ScrollText, ShieldCheck, Terminal } from "lucide-react"
+import { ArrowLeft, Bug, Globe, Info, Laptop, ScrollText, ShieldCheck, Terminal } from "lucide-react"
 
 import { PageShell } from "@/components/primitives/page-shell"
 import { Protected } from "@/components/primitives/protected"
@@ -14,12 +14,14 @@ import { useUpdaterDevice } from "@/lib/api/security-software"
 import { DeviceOverviewTab } from "@/components/security/software/device/device-overview-tab"
 import { DevicePoliciesTab } from "@/components/security/software/device/device-policies-tab"
 import { DeviceWebFilteringTab } from "@/components/security/software/device/device-web-filtering-tab"
+import { DeviceVulnerabilitiesTab } from "@/components/security/software/device/device-vulnerabilities-tab"
 import { DeviceActionsTab } from "@/components/security/software/device/device-actions-tab"
 import { DeviceAuditTab } from "@/components/security/software/device/device-audit-tab"
 
 const TABS = [
   { key: "overview", label: "Overview", icon: Info },
   { key: "policies", label: "Policies", icon: ShieldCheck },
+  { key: "vulnerabilities", label: "Vulnerabilities", icon: Bug },
   { key: "web-filtering", label: "Web filtering", icon: Globe },
   { key: "actions", label: "Actions", icon: Terminal },
   { key: "audit", label: "Audit log", icon: ScrollText },
@@ -99,7 +101,8 @@ export default function DeviceDetailPage() {
             <div className="min-w-0 flex-1">
               {tab === "overview" && <DeviceOverviewTab device={device} internet={data?.internet} canEdit={canEdit} />}
               {tab === "policies" && <DevicePoliciesTab compliance={compliance} />}
-              {tab === "web-filtering" && <DeviceWebFilteringTab device={device} compliance={compliance} />}
+              {tab === "vulnerabilities" && <DeviceVulnerabilitiesTab device={device} />}
+              {tab === "web-filtering" &&<DeviceWebFilteringTab device={device} compliance={compliance} />}
               {tab === "actions" && (
                 <DeviceActionsTab
                   deviceId={id}

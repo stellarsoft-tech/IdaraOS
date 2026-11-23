@@ -68,6 +68,7 @@ export const MODULES = {
   SECURITY_MY_ELEVATION: "security.my-elevation",
   SECURITY_SOFTWARE: "security.software",
   SECURITY_SOFTWARE_UPDATES: "security.software-updates",
+  SECURITY_VULNERABILITIES: "security.vulnerabilities",
   SECURITY_MY_VAULT: "security.my-vault",
   SECURITY_VAULT: "security.vault",
   SECURITY_AUDITLOG: "security.auditlog",
@@ -328,6 +329,10 @@ export const P = {
     softwareUpdates: {
       view: (): PermissionTuple => [MODULES.SECURITY_SOFTWARE_UPDATES, ACTIONS.VIEW],
       edit: (): PermissionTuple => [MODULES.SECURITY_SOFTWARE_UPDATES, ACTIONS.EDIT],
+    },
+    vulnerabilities: {
+      view: (): PermissionTuple => [MODULES.SECURITY_VULNERABILITIES, ACTIONS.VIEW],
+      edit: (): PermissionTuple => [MODULES.SECURITY_VULNERABILITIES, ACTIONS.EDIT],
     },
     myVault: {
       view: (): PermissionTuple => [MODULES.SECURITY_MY_VAULT, ACTIONS.VIEW],
