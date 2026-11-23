@@ -218,6 +218,11 @@ export interface VulnerabilityProduct {
   match: RegExp
   /** Display names to skip even when `match` hits */
   exclude?: RegExp
+  /**
+   * Read the version from the display name instead of DisplayVersion (first capture group), for apps
+   * whose installer version doesn't line up with NVD - e.g. "Python 3.12.4 (64-bit)" is "3.12.4150.0"
+   */
+  versionFromName?: RegExp
 }
 
 /**
@@ -249,6 +254,72 @@ export const VULNERABILITY_PRODUCTS: VulnerabilityProduct[] = [
   { key: "openvpn", label: "OpenVPN", cpe: "openvpn:openvpn", match: /^OpenVPN \d/i },
   { key: "libreoffice", label: "LibreOffice", cpe: "libreoffice:libreoffice", match: /^LibreOffice \d/i },
   { key: "postgresql", label: "PostgreSQL", cpe: "postgresql:postgresql", match: /^PostgreSQL \d+/i },
+
+  // Communication & remote access
+  { key: "zoom-workplace", label: "Zoom Workplace", cpe: "zoom:workplace_desktop", match: /^Zoom Workplace\b/i },
+  { key: "zoom", label: "Zoom", cpe: "zoom:meetings", match: /^Zoom(\s*\(\d{2}-bit\))?$/i },
+  { key: "telegram", label: "Telegram Desktop", cpe: "telegram:telegram_desktop", match: /^Telegram Desktop\b/i },
+  { key: "signal", label: "Signal", cpe: "signal:signal-desktop", match: /^Signal( \d[\d.]*)?$/i },
+  { key: "rustdesk", label: "RustDesk", cpe: "rustdesk:rustdesk", match: /^RustDesk\b/i },
+  { key: "cisco-secure-client", label: "Cisco Secure Client", cpe: "cisco:secure_client", match: /^Cisco (Secure Client|AnyConnect)\b/i },
+  { key: "forticlient", label: "FortiClient", cpe: "fortinet:forticlient", match: /^FortiClient\b/i },
+  { key: "globalprotect", label: "GlobalProtect", cpe: "paloaltonetworks:globalprotect", match: /^GlobalProtect$/i },
+
+  // Browsers & documents
+  { key: "opera", label: "Opera", cpe: "opera:opera_browser", match: /^Opera (Stable )?\d/i },
+  { key: "foxit-reader", label: "Foxit PDF Reader", cpe: "foxit:pdf_reader", match: /^Foxit PDF Reader\b/i },
+  { key: "sumatrapdf", label: "SumatraPDF", cpe: "sumatrapdfreader:sumatrapdf", match: /^SumatraPDF\b/i },
+  { key: "calibre", label: "calibre", cpe: "calibre-ebook:calibre", match: /^calibre\b/i },
+  { key: "itunes", label: "iTunes", cpe: "apple:itunes", match: /^iTunes$/i },
+
+  // Media & graphics
+  { key: "gimp", label: "GIMP", cpe: "gimp:gimp", match: /^GIMP \d/i },
+  { key: "inkscape", label: "Inkscape", cpe: "inkscape:inkscape", match: /^Inkscape\b/i },
+  { key: "audacity", label: "Audacity", cpe: "audacityteam:audacity", match: /^Audacity\b/i },
+  { key: "greenshot", label: "Greenshot", cpe: "getgreenshot:greenshot", match: /^Greenshot\b/i },
+
+  // Passwords
+  { key: "keepassxc", label: "KeePassXC", cpe: "keepassxc:keepassxc", match: /^KeePassXC\b/i },
+  { key: "bitwarden", label: "Bitwarden", cpe: "bitwarden:bitwarden", match: /^Bitwarden\b/i },
+
+  // Developer tools & runtimes
+  {
+    key: "python",
+    label: "Python",
+    cpe: "python:python",
+    // The bundle entry only ("Python 3.12.4 (64-bit)"), not its sub-components; DisplayVersion is "3.12.4150.0"
+    match: /^Python \d+\.\d+\.\d+ \((64|32)-bit\)$/i,
+    versionFromName: /^Python (\d+\.\d+\.\d+)/i,
+  },
+  { key: "ruby", label: "Ruby", cpe: "ruby-lang:ruby", match: /^Ruby \d+\.\d+\.\d+/i, versionFromName: /^Ruby (\d+\.\d+\.\d+)/i },
+  { key: "go", label: "Go", cpe: "golang:go", match: /^Go Programming Language\b/i },
+  {
+    key: "dotnet",
+    label: ".NET Runtime",
+    cpe: "microsoft:.net",
+    match: /^Microsoft (\.NET|Windows Desktop) Runtime - \d/i,
+    versionFromName: /Runtime - (\d+\.\d+\.\d+)/i,
+  },
+  {
+    key: "aspnet-core",
+    label: "ASP.NET Core",
+    cpe: "microsoft:asp.net_core",
+    match: /^Microsoft ASP\.NET Core \d+\.\d+\.\d+ - Shared Framework\b/i,
+    versionFromName: /ASP\.NET Core (\d+\.\d+\.\d+)/i,
+  },
+  { key: "powershell", label: "PowerShell 7", cpe: "microsoft:powershell", match: /^PowerShell 7\b/i },
+  { key: "visual-studio-2022", label: "Visual Studio 2022", cpe: "microsoft:visual_studio_2022", match: /^Visual Studio (Community|Professional|Enterprise|Build Tools) 2022\b/i },
+  { key: "ssms", label: "SQL Server Management Studio", cpe: "microsoft:sql_server_management_studio", match: /^(Microsoft )?SQL Server Management Studio\b/i },
+  { key: "mysql-workbench", label: "MySQL Workbench", cpe: "oracle:mysql_workbench", match: /^MySQL Workbench \d/i },
+  { key: "tortoisegit", label: "TortoiseGit", cpe: "tortoisegit:tortoisegit", match: /^TortoiseGit\b/i },
+  { key: "tortoisesvn", label: "TortoiseSVN", cpe: "tortoisesvn:tortoisesvn", match: /^TortoiseSVN\b/i },
+  { key: "xampp", label: "XAMPP", cpe: "apachefriends:xampp", match: /^XAMPP\b/i },
+  { key: "tomcat", label: "Apache Tomcat", cpe: "apache:tomcat", match: /^Apache Tomcat\b/i },
+  { key: "nmap", label: "Nmap", cpe: "nmap:nmap", match: /^Nmap\b/i },
+
+  // Virtualisation
+  { key: "virtualbox", label: "Oracle VirtualBox", cpe: "oracle:vm_virtualbox", match: /^Oracle (VM )?VirtualBox\b/i },
+  { key: "vmware-workstation", label: "VMware Workstation", cpe: "vmware:workstation", match: /^VMware Workstation\b/i },
 ]
 
 const PRODUCTS_BY_KEY = new Map(VULNERABILITY_PRODUCTS.map((p) => [p.key, p]))
@@ -266,6 +337,13 @@ export function getProduct(key: string): VulnerabilityProduct | undefined {
   return PRODUCTS_BY_KEY.get(key)
 }
 
+/** The version to compare against NVD for an installed app of this product */
+export function productVersion(productKey: string, name: string, version: string): string {
+  const product = PRODUCTS_BY_KEY.get(productKey)
+  const fromName = product?.versionFromName?.exec(name)?.[1]
+  return fromName ?? version
+}
+
 /** Platforms (CPE target_sw) that never apply to a Windows desktop */
 const NON_WINDOWS_TARGETS = new Set(["android", "iphone_os", "ios", "ipados", "macos", "mac_os_x", "mac_os", "linux"])
 
@@ -281,6 +359,26 @@ export function parseCpe(cpe: string): CpeParts | null {
   const parts = cpe.split(":")
   if (parts.length < 6 || parts[0] !== "cpe" || parts[1] !== "2.3") return null
   return { vendor: parts[3], product: parts[4], version: parts[5], targetSw: parts[10] ?? "*" }
+}
+
+const OTHER_OS = String.raw`(?:Android|iOS|iPadOS|macOS|Mac OS(?: X)?|Mac|Linux|ChromeOS|Chrome OS)`
+const NON_WINDOWS_ONLY = [
+  // "This bug only affects Firefox for Android", "This vulnerability only affects Linux"
+  new RegExp(String.raw`\b(?:only affects?|affects only|only affected)\b[^.]{0,80}\b${OTHER_OS}\b`, "i"),
+  // "Android apps can load web pages using the Custom Tabs feature..."
+  new RegExp(String.raw`^\s*${OTHER_OS}\b`, "i"),
+  // Chrome's platform-specific wording: "... in Google Chrome on Android prior to ..."
+  new RegExp(String.raw`\bin Google Chrome on ${OTHER_OS}\b`, "i"),
+]
+
+/**
+ * True when an NVD description clearly limits the CVE to another OS. NVD often tags such CVEs with a
+ * platform-less CPE (e.g. mozilla:firefox), which would otherwise match Windows desktops. Conservative:
+ * any mention of Windows keeps the CVE.
+ */
+export function isNonWindowsOnlyDescription(description: string | null | undefined): boolean {
+  if (!description || /\bWindows\b/i.test(description)) return false
+  return NON_WINDOWS_ONLY.some((pattern) => pattern.test(description))
 }
 
 /** Whether a CPE's target platform could be a Windows desktop */

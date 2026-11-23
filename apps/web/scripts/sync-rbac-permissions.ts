@@ -348,6 +348,11 @@ async function syncRBACPermissions() {
     }
   }
 
+  // 4b. New modules inherit grants from an existing related module, once - in the run that creates
+  // the permission - so roles that already manage that area get the new feature without an admin
+  // re-editing every role. Later runs never re-add a grant an admin removed.
+  await inheritNewPermissions(newPermissions, permissionMap)
+
   // 5. Summary
   console.log("\n" + "=".repeat(50))
   console.log("✅ RBAC sync complete!")
@@ -368,6 +373,48 @@ async function syncRBACPermissions() {
     }
   } else {
     console.log("\n   No changes needed - all permissions up to date.")
+  }
+}
+
+/**
+ * New module -> existing module whose role grants it copies when first created (same action only).
+ */
+export const MODULE_INHERITANCE: Partial<Record<ModuleSlug, ModuleSlug>> = {
+  // Whoever manages agent devices can see (view) / sync (edit) their vulnerabilities
+  [MODULES.SECURITY_VULNERABILITIES]: MODULES.SECURITY_SOFTWARE_UPDATES,
+}
+
+/**
+ * For each permission created in this run whose module inherits from another, grant it to every role
+ * (all orgs) that holds the parent module's permission for the same action.
+ */
+async function inheritNewPermissions(newPermissionKeys: string[], permissionMap: Record<string, string>) {
+  for (const key of newPermissionKeys) {
+    const [moduleSlug, actionSlug] = key.split(":") as [ModuleSlug, ActionSlug]
+    const parent = MODULE_INHERITANCE[moduleSlug]
+    const parentPermissionId = parent ? permissionMap[`${parent}:${actionSlug}`] : undefined
+    const childPermissionId = permissionMap[key]
+    if (!parentPermissionId || !childPermissionId) continue
+
+    const holders = await db
+      .select({ roleId: schema.rolePermissions.roleId })
+      .from(schema.rolePermissions)
+      .where(eq(schema.rolePermissions.permissionId, parentPermissionId))
+    if (holders.length === 0) continue
+
+    const already = new Set(
+      (
+        await db
+          .select({ roleId: schema.rolePermissions.roleId })
+          .from(schema.rolePermissions)
+          .where(eq(schema.rolePermissions.permissionId, childPermissionId))
+      ).map((r) => r.roleId)
+    )
+    const toGrant = holders.filter((h) => !already.has(h.roleId))
+    if (toGrant.length > 0) {
+      await db.insert(schema.rolePermissions).values(toGrant.map((h) => ({ roleId: h.roleId, permissionId: childPermissionId })))
+    }
+    console.log(`  + ${key}: granted to ${toGrant.length} role(s) that have ${parent}:${actionSlug}`)
   }
 }
 

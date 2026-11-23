@@ -1513,8 +1513,8 @@ function Update-AgentScript($Update, [string]$Authorization) {
 # ============================================================================
 # Read-only. Collects what's installed so IdaraOS can match it against public vulnerability feeds
 # (Microsoft MSRC, NVD, OSV.dev): the exact Windows build, installed apps (registry + Store), Node.js
-# runtimes, and npm packages - globally installed ones plus those pinned in package-lock.json /
-# pnpm-lock.yaml files under users' code folders. Uploaded only when it changed (hash compared with
+# runtimes, and npm packages - globally installed ones plus those pinned in package-lock.json,
+# pnpm-lock.yaml and yarn.lock files under users' code folders. Uploaded only when it changed (hash compared with
 # what the server holds), collected at most every $InventoryEveryHours.
 
 $InventoryEveryHours = 4
@@ -1690,7 +1690,7 @@ function Find-Lockfiles {
         $item = $queue.Dequeue()
         $dir = [string]$item[0]
         $depth = [int]$item[1]
-        foreach ($lock in @("package-lock.json", "pnpm-lock.yaml")) {
+        foreach ($lock in @("package-lock.json", "pnpm-lock.yaml", "yarn.lock")) {
             $file = Join-Path $dir $lock
             if (Test-PathSafe $file -PathType Leaf) { $found.Add($file) }
         }
@@ -1757,13 +1757,35 @@ function Get-PnpmLockPackages([string]$Path) {
     return @($result.Values)
 }
 
+function Get-YarnLockPackages([string]$Path) {
+    # Yarn v1:    "@scope/name@^1.2.0", "@scope/name@^1.3.0":   then   version "1.3.2"
+    # Yarn Berry: "@scope/name@npm:^1.2.0":                      then   version: 1.3.2
+    $result = @{}
+    $name = $null
+    foreach ($line in [IO.File]::ReadLines($Path)) {
+        if ($line -match '^\S') {
+            $name = $null
+            # Header: take the first spec, skip workspace/link/file/portal entries and metadata
+            if ($line -match '^"?((?:@[^@/"\s]+/)?[^@"\s,]+)@' -and $line -notmatch '@(workspace|link|file|portal|exec):') { $name = $Matches[1] }
+            continue
+        }
+        if ($name -and $line -match '^\s+version:?\s+"?(\d[^"\s]*)"?\s*$') {
+            $result["$name@$($Matches[1])"] = @{ name = $name; version = $Matches[1] }
+            $name = $null
+        }
+    }
+    return @($result.Values)
+}
+
 function Get-ProjectNpmPackages {
     $packages = New-Object System.Collections.Generic.List[object]
     foreach ($file in Find-Lockfiles) {
         if ($packages.Count -ge $MaxPackages) { break }
         try {
             if ((Get-Item -LiteralPath $file).Length -gt $MaxLockfileBytes) { continue }
-            $entries = if ($file.EndsWith(".yaml")) { Get-PnpmLockPackages $file } else { Get-PackageLockPackages $file }
+            $entries = if ($file.EndsWith("pnpm-lock.yaml")) { Get-PnpmLockPackages $file }
+                elseif ($file.EndsWith("yarn.lock")) { Get-YarnLockPackages $file }
+                else { Get-PackageLockPackages $file }
             $project = Split-Path $file -Parent
             foreach ($e in $entries) {
                 if ($packages.Count -ge $MaxPackages) { break }

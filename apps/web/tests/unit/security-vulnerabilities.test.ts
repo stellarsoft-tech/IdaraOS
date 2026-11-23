@@ -7,8 +7,10 @@ import {
   compareVersions,
   cvss3BaseScore,
   fixedVersionOf,
+  isNonWindowsOnlyDescription,
   isVersionInRange,
   matchProduct,
+  productVersion,
   maxSeverity,
   msrcOsProductArch,
   normalizeArch,
@@ -124,6 +126,30 @@ describe("product catalog", () => {
     expect(matchProduct("Some Internal Tool")).toBeNull()
   })
 
+  it("recognises the extended catalog without catching sub-components", () => {
+    expect(matchProduct("Python 3.12.4 (64-bit)")).toBe("python")
+    expect(matchProduct("Python 3.12.4 Core Interpreter (64-bit)")).toBeNull()
+    expect(matchProduct("Python Launcher")).toBeNull()
+    expect(matchProduct("Microsoft .NET Runtime - 8.0.11 (x64)")).toBe("dotnet")
+    expect(matchProduct("Microsoft Windows Desktop Runtime - 8.0.11 (x64)")).toBe("dotnet")
+    expect(matchProduct("Microsoft .NET SDK 8.0.404 (x64)")).toBeNull()
+    expect(matchProduct("Microsoft ASP.NET Core 8.0.11 - Shared Framework (x64)")).toBe("aspnet-core")
+    expect(matchProduct("Zoom Workplace (64-bit)")).toBe("zoom-workplace")
+    expect(matchProduct("Zoom (64-bit)")).toBe("zoom")
+    expect(matchProduct("Visual Studio Professional 2022")).toBe("visual-studio-2022")
+    expect(matchProduct("Oracle VirtualBox 7.1.4")).toBe("virtualbox")
+    expect(matchProduct("Signal 7.36.0")).toBe("signal")
+    expect(matchProduct("Signal Hound Spike")).toBeNull()
+  })
+
+  it("reads the version from the name where DisplayVersion doesn't line up with NVD", () => {
+    expect(productVersion("python", "Python 3.12.4 (64-bit)", "3.12.4150.0")).toBe("3.12.4")
+    expect(productVersion("dotnet", "Microsoft .NET Runtime - 8.0.11 (x64)", "64.44.12345")).toBe("8.0.11")
+    expect(productVersion("ruby", "Ruby 3.3.6-1-x64", "3.3.6-1")).toBe("3.3.6")
+    // Products without versionFromName keep DisplayVersion
+    expect(productVersion("google-chrome", "Google Chrome", "131.0.6778.86")).toBe("131.0.6778.86")
+  })
+
   it("has unique keys and vendor:product CPEs", () => {
     const keys = VULNERABILITY_PRODUCTS.map((p) => p.key)
     expect(new Set(keys).size).toBe(keys.length)
@@ -138,6 +164,23 @@ describe("product catalog", () => {
       targetSw: "android",
     })
     expect(parseCpe("not-a-cpe")).toBeNull()
+  })
+})
+
+describe("non-Windows CVE filter", () => {
+  it("drops CVEs whose description limits them to another OS", () => {
+    expect(isNonWindowsOnlyDescription("Use after free in Payments in Google Chrome on Android prior to 149.0 allowed ...")).toBe(true)
+    expect(isNonWindowsOnlyDescription("Use after free in Ozone in Google Chrome on Linux prior to 149.0 allowed ...")).toBe(true)
+    expect(isNonWindowsOnlyDescription("Android apps can load web pages using the Custom Tabs feature.")).toBe(true)
+    expect(isNonWindowsOnlyDescription("An attacker could spoof the address bar. *Note: This issue only affected Android operating systems.")).toBe(true)
+  })
+
+  it("keeps CVEs that apply to Windows or every platform", () => {
+    expect(isNonWindowsOnlyDescription("Use after free in Browser in Google Chrome prior to 150.0 allowed a remote attacker ...")).toBe(false)
+    expect(isNonWindowsOnlyDescription("Heap overflow in Google Chrome on Windows prior to 150.0 allowed ...")).toBe(false)
+    expect(isNonWindowsOnlyDescription("This bug only affects Firefox on Windows. Other operating systems are unaffected.")).toBe(false)
+    expect(isNonWindowsOnlyDescription("This only affects processors that support AVX2 but not ADX extensions")).toBe(false)
+    expect(isNonWindowsOnlyDescription(null)).toBe(false)
   })
 })
 
@@ -202,6 +245,20 @@ describe("NVD parsing", () => {
     expect(ranges).toHaveLength(2)
     expect(ranges[0]).toMatchObject({ productKey: "google-chrome", versionEndExcluding: "131.0.6778.86", versionExact: null })
     expect(ranges[1]).toMatchObject({ versionExact: "120.0.1" })
+  })
+
+  it("skips CVEs NVD tagged without a platform but that only affect another OS", () => {
+    const ranges = nvdRangesFor(
+      {
+        id: "CVE-2026-0002",
+        descriptions: [{ lang: "en", value: "Use after free in Payments in Google Chrome on Android prior to 149.0 allowed ..." }],
+        configurations: [
+          { nodes: [{ cpeMatch: [{ vulnerable: true, criteria: "cpe:2.3:a:google:chrome:*:*:*:*:*:*:*:*", versionEndExcluding: "149.0" }] }] },
+        ],
+      },
+      chrome
+    )
+    expect(ranges).toHaveLength(0)
   })
 })
 
