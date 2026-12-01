@@ -105,6 +105,10 @@ jobs:
           fi
           if [ -n "$INTERNAL_CRON_SECRET" ]; then echo "::add-mask::$INTERNAL_CRON_SECRET"; fi
           echo "internal_cron_secret=$INTERNAL_CRON_SECRET" >> $GITHUB_OUTPUT
+          # Optional NVD API key: raises NVD's rate limit for vulnerability feed syncs (not required)
+          NVD_API_KEY=$(az keyvault secret show --vault-name $KV_NAME --name nvd-api-key --query value -o tsv 2>/dev/null || true)
+          if [ -n "$NVD_API_KEY" ]; then echo "::add-mask::$NVD_API_KEY"; else echo "::notice::No nvd-api-key in $KV_NAME - vulnerability feeds sync at NVD's public rate limit"; fi
+          echo "nvd_api_key=$NVD_API_KEY" >> $GITHUB_OUTPUT
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -318,6 +322,7 @@ jobs:
                 "DATABASE_URL=$DATABASE_URL" \
                 "JWT_SECRET=${{ steps.secrets.outputs.jwt_secret }}" \
                 "INTERNAL_CRON_SECRET=${{ steps.secrets.outputs.internal_cron_secret }}" \
+                "NVD_API_KEY=${{ steps.secrets.outputs.nvd_api_key }}" \
                 "ENCRYPTION_KEY=${{ steps.secrets.outputs.encryption_key }}" \
                 "NEXT_PUBLIC_APP_URL=$APP_URL" \
                 "ROOT_DOMAIN=$ROOT_DOMAIN" \
@@ -343,6 +348,7 @@ jobs:
                 "DATABASE_URL=$DATABASE_URL" \
                 "JWT_SECRET=${{ steps.secrets.outputs.jwt_secret }}" \
                 "INTERNAL_CRON_SECRET=${{ steps.secrets.outputs.internal_cron_secret }}" \
+                "NVD_API_KEY=${{ steps.secrets.outputs.nvd_api_key }}" \
                 "ENCRYPTION_KEY=${{ steps.secrets.outputs.encryption_key }}"
             
             # Get FQDN after creation
@@ -445,6 +451,10 @@ jobs:
           fi
           if [ -n "$INTERNAL_CRON_SECRET" ]; then echo "::add-mask::$INTERNAL_CRON_SECRET"; fi
           echo "internal_cron_secret=$INTERNAL_CRON_SECRET" >> $GITHUB_OUTPUT
+          # Optional NVD API key: raises NVD's rate limit for vulnerability feed syncs (not required)
+          NVD_API_KEY=$(az keyvault secret show --vault-name $KV_NAME --name nvd-api-key --query value -o tsv 2>/dev/null || true)
+          if [ -n "$NVD_API_KEY" ]; then echo "::add-mask::$NVD_API_KEY"; else echo "::notice::No nvd-api-key in $KV_NAME - vulnerability feeds sync at NVD's public rate limit"; fi
+          echo "nvd_api_key=$NVD_API_KEY" >> $GITHUB_OUTPUT
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -649,6 +659,7 @@ jobs:
                 "DATABASE_URL=$DATABASE_URL" \
                 "JWT_SECRET=${{ steps.secrets.outputs.jwt_secret }}" \
                 "INTERNAL_CRON_SECRET=${{ steps.secrets.outputs.internal_cron_secret }}" \
+                "NVD_API_KEY=${{ steps.secrets.outputs.nvd_api_key }}" \
                 "ENCRYPTION_KEY=${{ steps.secrets.outputs.encryption_key }}" \
                 "NEXT_PUBLIC_APP_URL=$APP_URL"
           else
@@ -671,6 +682,7 @@ jobs:
                 "DATABASE_URL=$DATABASE_URL" \
                 "JWT_SECRET=${{ steps.secrets.outputs.jwt_secret }}" \
                 "INTERNAL_CRON_SECRET=${{ steps.secrets.outputs.internal_cron_secret }}" \
+                "NVD_API_KEY=${{ steps.secrets.outputs.nvd_api_key }}" \
                 "ENCRYPTION_KEY=${{ steps.secrets.outputs.encryption_key }}"
             
             FQDN=$(az containerapp show --resource-group $RG --name $APP --query "properties.configuration.ingress.fqdn" -o tsv)
@@ -769,6 +781,10 @@ jobs:
           fi
           if [ -n "$INTERNAL_CRON_SECRET" ]; then echo "::add-mask::$INTERNAL_CRON_SECRET"; fi
           echo "internal_cron_secret=$INTERNAL_CRON_SECRET" >> $GITHUB_OUTPUT
+          # Optional NVD API key: raises NVD's rate limit for vulnerability feed syncs (not required)
+          NVD_API_KEY=$(az keyvault secret show --vault-name $KV_NAME --name nvd-api-key --query value -o tsv 2>/dev/null || true)
+          if [ -n "$NVD_API_KEY" ]; then echo "::add-mask::$NVD_API_KEY"; else echo "::notice::No nvd-api-key in $KV_NAME - vulnerability feeds sync at NVD's public rate limit"; fi
+          echo "nvd_api_key=$NVD_API_KEY" >> $GITHUB_OUTPUT
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -973,6 +989,7 @@ jobs:
                 "DATABASE_URL=$DATABASE_URL" \
                 "JWT_SECRET=${{ steps.secrets.outputs.jwt_secret }}" \
                 "INTERNAL_CRON_SECRET=${{ steps.secrets.outputs.internal_cron_secret }}" \
+                "NVD_API_KEY=${{ steps.secrets.outputs.nvd_api_key }}" \
                 "ENCRYPTION_KEY=${{ steps.secrets.outputs.encryption_key }}" \
                 "NEXT_PUBLIC_APP_URL=$APP_URL"
           else
@@ -995,6 +1012,7 @@ jobs:
                 "DATABASE_URL=$DATABASE_URL" \
                 "JWT_SECRET=${{ steps.secrets.outputs.jwt_secret }}" \
                 "INTERNAL_CRON_SECRET=${{ steps.secrets.outputs.internal_cron_secret }}" \
+                "NVD_API_KEY=${{ steps.secrets.outputs.nvd_api_key }}" \
                 "ENCRYPTION_KEY=${{ steps.secrets.outputs.encryption_key }}"
             
             FQDN=$(az containerapp show --resource-group $RG --name $APP --query "properties.configuration.ingress.fqdn" -o tsv)

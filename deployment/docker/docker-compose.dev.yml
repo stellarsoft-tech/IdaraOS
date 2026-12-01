@@ -106,6 +106,9 @@ services:
       # HTTPS URL for Entra SSO callbacks
       NEXTAUTH_URL: https://localhost
       NEXT_PUBLIC_APP_URL: https://localhost
+      # Optional: NVD API key for faster vulnerability feed syncs. Put NVD_API_KEY=... in
+      # deployment/docker/.env (git-ignored) - never commit the key here.
+      NVD_API_KEY: ${NVD_API_KEY:-}
       # Enable Next.js fast refresh and hot reloading
       WATCHPACK_POLLING: "true"
       CHOKIDAR_USEPOLLING: "true"
