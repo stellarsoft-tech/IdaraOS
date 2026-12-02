@@ -25,11 +25,11 @@ const updateFindingSchema = z.object({
   severity: z.enum(findingSeverityValues).optional(),
   status: z.enum(findingStatusValues).optional(),
   evidence: z.string().optional().nullable(),
-  linkedEvidenceIds: z.array(z.string().uuid()).optional(),
+  linkedEvidenceIds: z.array(z.string().guid()).optional(),
   recommendation: z.string().optional().nullable(),
   dueDate: z.string().optional().nullable(),
   resolution: z.string().optional().nullable(),
-  controlId: z.string().uuid().optional().nullable(),
+  controlId: z.string().guid().optional().nullable(),
 })
 
 function toDateString(value: string | null | undefined): string | null {
@@ -166,7 +166,7 @@ export async function PATCH(
   } catch (error) {
     console.error("Error updating finding:", error)
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Validation failed", details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: "Validation failed", details: error.issues }, { status: 400 })
     }
     return NextResponse.json({ error: "Failed to update finding" }, { status: 500 })
   }

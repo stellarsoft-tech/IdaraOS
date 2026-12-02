@@ -23,8 +23,8 @@ const createNcSchema = z.object({
   severity: z.enum(ncSeverityValues).default("minor"),
   source: z.enum(ncSourceValues).default("other"),
   documentCategory: z.enum(documentCategoryValues).optional().nullable(),
-  linkedDocumentId: z.string().uuid().optional().nullable(),
-  ownerId: z.string().uuid().optional().nullable(),
+  linkedDocumentId: z.string().guid().optional().nullable(),
+  ownerId: z.string().guid().optional().nullable(),
   linkedEvidenceIds: z.array(z.string()).optional(),
   rootCauseAnalysis: z.string().optional(),
   correctiveAction: z.string().optional(),
@@ -192,7 +192,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Error creating nonconformity:", error)
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Validation failed", details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: "Validation failed", details: error.issues }, { status: 400 })
     }
     return NextResponse.json({ error: "Failed to create nonconformity" }, { status: 500 })
   }

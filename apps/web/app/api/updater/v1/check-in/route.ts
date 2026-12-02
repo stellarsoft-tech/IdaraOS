@@ -39,7 +39,7 @@ const checkInSchema = z.object({
         type: z.string().trim().max(64),
         ok: z.boolean(),
         message: z.string().max(2000).optional().nullable(),
-        state: z.record(z.unknown()).optional(),
+        state: z.record(z.string(), z.unknown()).optional(),
       })
     )
     .max(20)

@@ -25,7 +25,7 @@ const updateSoaItemSchema = z.object({
   applicability: z.enum(soaApplicabilityValues).optional(),
   justification: z.string().optional().nullable(),
   implementationStatus: z.enum(controlImplementationStatusValues).optional(),
-  controlId: z.string().uuid().optional().nullable(),
+  controlId: z.string().guid().optional().nullable(),
   notes: z.string().optional().nullable(),
 })
 
@@ -176,7 +176,7 @@ export async function PATCH(
   } catch (error) {
     console.error("Error updating SoA item:", error)
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Validation error", details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: "Validation error", details: error.issues }, { status: 400 })
     }
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }

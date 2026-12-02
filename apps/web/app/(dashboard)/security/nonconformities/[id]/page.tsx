@@ -58,7 +58,7 @@ const editSchema = z.object({
     .nullable()
     .transform((val) => (val === "__none__" || !val ? null : val)),
   linkedDocumentId: z
-    .union([z.string().uuid(), z.literal("__none__")])
+    .union([z.string().guid(), z.literal("__none__")])
     .optional()
     .nullable()
     .transform((val) => (!val || val === "__none__" ? null : val)),

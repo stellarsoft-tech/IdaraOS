@@ -31,7 +31,7 @@ export const objectiveYearSchema = z
 
 export const objectiveOwnerIdSchema = z.preprocess(
   (v) => (v === "" || v === "__unassigned__" || v === undefined ? null : v),
-  z.string().uuid().nullable().optional()
+  z.string().guid().nullable().optional()
 )
 
 export const objectiveLinkedEvidenceSchema = z.array(z.string()).optional().default([])

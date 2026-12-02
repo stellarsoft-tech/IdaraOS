@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
+import { partialUpdate } from "@/lib/zod-partial"
 import { db } from "@/lib/db"
 import { 
   securityEvidence, 
@@ -36,16 +37,16 @@ const createEvidenceSchema = z.object({
   collectedAt: z.string(),
   validUntil: z.string().optional(),
   tags: z.array(z.string()).optional(),
-  controlIds: z.array(z.string().uuid()).optional(), // Controls to link
+  controlIds: z.array(z.string().guid()).optional(), // Controls to link
 })
 
-const updateEvidenceSchema = createEvidenceSchema.partial()
+const updateEvidenceSchema = partialUpdate(createEvidenceSchema)
 
 const querySchema = z.object({
   search: z.string().optional(),
   type: z.enum(evidenceTypeValues).optional(),
   status: z.enum(evidenceStatusValues).optional(),
-  controlId: z.string().uuid().optional(),
+  controlId: z.string().guid().optional(),
   page: z.coerce.number().int().min(1).optional().default(1),
   limit: z.coerce.number().int().min(1).max(100).optional().default(50),
 })
@@ -182,7 +183,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("Error fetching evidence:", error)
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Invalid query parameters", details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: "Invalid query parameters", details: error.issues }, { status: 400 })
     }
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
@@ -262,7 +263,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Error creating evidence:", error)
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Validation error", details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: "Validation error", details: error.issues }, { status: 400 })
     }
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }

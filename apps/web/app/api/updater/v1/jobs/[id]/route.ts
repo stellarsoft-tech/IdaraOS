@@ -29,7 +29,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
     const { id } = await context.params
-    if (!z.string().uuid().safeParse(id).success) {
+    if (!z.string().guid().safeParse(id).success) {
       return NextResponse.json({ error: "Job not found" }, { status: 404 })
     }
 

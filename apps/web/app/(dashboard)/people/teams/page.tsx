@@ -65,7 +65,7 @@ import { z } from "zod"
 // Helper to transform __none__ to null for optional UUID fields
 const optionalUuid = z.preprocess(
   (val) => (val === "__none__" || val === "" ? null : val),
-  z.string().uuid().nullable().optional()
+  z.string().guid().nullable().optional()
 )
 
 // Form schemas

@@ -26,8 +26,8 @@ const CreateTemplateSchema = z.object({
   status: z.enum(["draft", "active", "archived"]).default("draft"),
   isActive: z.boolean().default(true),
   defaultDueDays: z.number().optional(),
-  defaultOwnerId: z.string().uuid().optional().nullable(),
-  settings: z.record(z.unknown()).optional(),
+  defaultOwnerId: z.string().guid().optional().nullable(),
+  settings: z.record(z.string(), z.unknown()).optional(),
 })
 
 // User info type

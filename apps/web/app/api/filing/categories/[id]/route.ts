@@ -23,7 +23,7 @@ const UpdateFileCategorySchema = z.object({
   description: z.string().optional().nullable(),
   icon: z.string().optional().nullable(),
   color: z.string().optional().nullable(),
-  storageIntegrationId: z.string().uuid().optional().nullable(),
+  storageIntegrationId: z.string().guid().optional().nullable(),
   folderPath: z.string().optional().nullable(),
   isRequired: z.boolean().optional(),
   maxFileSize: z.number().int().positive().optional().nullable(),

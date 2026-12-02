@@ -34,7 +34,7 @@ const updateObjectiveSchema = z.object({
   achievementStatus: z.enum(objectiveAchievementStatusValues).optional(),
   kpis: z.array(z.string()).optional().nullable(),
   successCriteria: z.string().optional().nullable(),
-  ownerId: z.string().uuid().optional().nullable(),
+  ownerId: z.string().guid().optional().nullable(),
   linkedRiskIds: z.array(z.string()).optional(),
   linkedControlIds: z.array(z.string()).optional(),
   linkedEvidenceIds: z.array(z.string()).optional(),
@@ -199,7 +199,7 @@ export async function PATCH(
     console.error("Error updating objective:", error)
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Validation failed", details: error.errors },
+        { error: "Validation failed", details: error.issues },
         { status: 400 }
       )
     }

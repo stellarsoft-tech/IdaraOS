@@ -104,7 +104,7 @@ const UpdateEntraConfigSchema = z.object({
   // Device sync settings (Intune)
   syncDevicesEnabled: z.boolean().optional(),
   deleteAssetsOnDeviceDelete: z.boolean().optional(),
-  settings: z.record(z.unknown()).optional(),
+  settings: z.record(z.string(), z.unknown()).optional(),
 })
 
 /**

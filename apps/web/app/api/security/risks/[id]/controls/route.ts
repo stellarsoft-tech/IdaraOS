@@ -26,7 +26,7 @@ import { getAuditLogger } from "@/lib/api/context"
 // ============================================================================
 
 const linkSchema = z.object({
-  controlId: z.string().uuid(),
+  controlId: z.string().guid(),
   effectiveness: z.enum(["high", "medium", "low"]).optional(),
   notes: z.string().optional(),
 })
@@ -129,7 +129,7 @@ export async function POST(
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Validation error", details: error.errors },
+        { error: "Validation error", details: error.issues },
         { status: 400 }
       )
     }

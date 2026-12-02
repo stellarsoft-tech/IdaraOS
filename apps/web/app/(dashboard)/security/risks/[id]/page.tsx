@@ -161,7 +161,7 @@ const editFormSchema = z.object({
   treatmentPlan: z.string().optional(),
   ownerId: z.preprocess(
     (v) => (v === "" || v === "__unassigned__" || v === undefined ? null : v),
-    z.string().uuid().nullable().optional(),
+    z.string().guid().nullable().optional(),
   ),
 })
 

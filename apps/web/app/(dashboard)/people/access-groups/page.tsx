@@ -55,7 +55,7 @@ const accessGroupFormSchema = z.object({
   accessItemsText: z.string().optional(),
   isoControlsText: z.string().optional(),
   ownerPersonId: z.string().optional(),
-  roleIds: z.array(z.string().uuid()).optional(),
+  roleIds: z.array(z.string().guid()).optional(),
   reviewFrequency: z.enum(["monthly", "quarterly", "semi_annual", "annual"]),
   riskLevel: z.enum(["low", "medium", "high", "critical"]),
   status: z.enum(["active", "draft", "retired"]),

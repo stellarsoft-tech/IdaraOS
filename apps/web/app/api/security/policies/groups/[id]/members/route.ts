@@ -16,8 +16,8 @@ interface RouteContext {
 
 const addSchema = z
   .object({
-    deviceId: z.string().uuid().optional().nullable(),
-    userId: z.string().uuid().optional().nullable(),
+    deviceId: z.string().guid().optional().nullable(),
+    userId: z.string().guid().optional().nullable(),
   })
   .refine((v) => !!v.deviceId !== !!v.userId, "Add exactly one device or one user")
 

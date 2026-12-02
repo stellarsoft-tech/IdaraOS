@@ -20,10 +20,10 @@ import { z } from "zod"
 // Update step schema
 const UpdateStepSchema = z.object({
   status: z.enum(["pending", "in_progress", "completed", "skipped", "blocked"]).optional(),
-  assigneeId: z.string().uuid().nullable().optional(),
-  assignedPersonId: z.string().uuid().nullable().optional(),
+  assigneeId: z.string().guid().nullable().optional(),
+  assignedPersonId: z.string().guid().nullable().optional(),
   notes: z.string().optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 })
 
 interface RouteParams {

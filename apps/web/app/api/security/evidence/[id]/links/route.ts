@@ -24,7 +24,7 @@ const noStore = { "Cache-Control": "no-store, must-revalidate" } as const
 // ============================================================================
 
 const createLinkSchema = z.object({
-  controlId: z.string().uuid(),
+  controlId: z.string().guid(),
   notes: z.string().optional(),
 })
 
@@ -186,7 +186,7 @@ export async function POST(
   } catch (error) {
     console.error("Error creating evidence link:", error)
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Validation error", details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: "Validation error", details: error.issues }, { status: 400 })
     }
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }

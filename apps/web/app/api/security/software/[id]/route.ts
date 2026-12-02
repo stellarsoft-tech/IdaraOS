@@ -10,13 +10,14 @@ import { db } from "@/lib/db"
 import { softwareCatalog } from "@/lib/db/schema"
 import { requirePermission, handleApiError, getAuditLogger } from "@/lib/api/context"
 import { P } from "@/lib/rbac/resources"
+import { partialUpdate } from "@/lib/zod-partial"
 import { catalogAppFieldsSchema, checkCatalogApp, checkInstallGroupWarning } from "@/lib/security/software-validation"
 
 interface RouteContext {
   params: Promise<{ id: string }>
 }
 
-const updateSchema = catalogAppFieldsSchema.partial()
+const updateSchema = partialUpdate(catalogAppFieldsSchema)
 
 function isUniqueViolation(error: unknown): boolean {
   return typeof error === "object" && error !== null && "code" in error && (error as { code: string }).code === "23505"
@@ -39,7 +40,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const parsed = updateSchema.safeParse(await request.json())
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.errors[0]?.message ?? "Validation failed" },
+        { error: parsed.error.issues[0]?.message ?? "Validation failed" },
         { status: 400 }
       )
     }

@@ -22,8 +22,8 @@ import { createAuditLogger, extractActor } from "@/lib/audit"
 // ============================================================================
 
 const createFromStandardSchema = z.object({
-  standardControlIds: z.array(z.string().uuid()).min(1, "At least one standard control is required"),
-  frameworkId: z.string().uuid().optional(), // If provided, also link to SoA
+  standardControlIds: z.array(z.string().guid()).min(1, "At least one standard control is required"),
+  frameworkId: z.string().guid().optional(), // If provided, also link to SoA
   defaultStatus: z.enum(["active", "inactive", "under_review"]).optional().default("active"),
   defaultImplementationStatus: z.enum([
     "not_implemented", 
@@ -230,7 +230,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Error creating controls from standard:", error)
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Validation error", details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: "Validation error", details: error.issues }, { status: 400 })
     }
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }

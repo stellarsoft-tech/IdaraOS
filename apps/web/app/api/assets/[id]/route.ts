@@ -15,7 +15,7 @@ import { processWorkflowEvent } from "@/lib/workflows/processor"
 import { z } from "zod"
 
 // Helper to convert empty strings to null for optional UUID fields
-const optionalUuid = z.string().transform(val => val === "" ? null : val).pipe(z.string().uuid().nullable()).optional()
+const optionalUuid = z.string().transform(val => val === "" ? null : val).pipe(z.string().guid().nullable()).optional()
 
 // Helper to convert empty strings to null for optional string fields
 const optionalString = z.string().transform(val => val === "" ? null : val).nullable().optional()

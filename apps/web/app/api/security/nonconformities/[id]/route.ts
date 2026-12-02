@@ -23,8 +23,8 @@ const updateNcSchema = z.object({
   severity: z.enum(ncSeverityValues).optional(),
   source: z.enum(ncSourceValues).optional(),
   documentCategory: z.enum(documentCategoryValues).optional().nullable(),
-  linkedDocumentId: z.string().uuid().optional().nullable(),
-  ownerId: z.string().uuid().optional().nullable(),
+  linkedDocumentId: z.string().guid().optional().nullable(),
+  ownerId: z.string().guid().optional().nullable(),
   linkedEvidenceIds: z.array(z.string()).optional(),
   rootCauseAnalysis: z.string().optional().nullable(),
   correctiveAction: z.string().optional().nullable(),
@@ -205,7 +205,7 @@ export async function PATCH(
   } catch (error) {
     console.error("Error updating nonconformity:", error)
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Validation failed", details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: "Validation failed", details: error.issues }, { status: 400 })
     }
     return NextResponse.json({ error: "Failed to update nonconformity" }, { status: 500 })
   }

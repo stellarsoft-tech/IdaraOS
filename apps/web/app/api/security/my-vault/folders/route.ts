@@ -11,7 +11,7 @@ import { createVaultFolder } from "@/lib/security/vault-server"
 
 const folderSchema = z.object({
   name: z.string().trim().min(1).max(100),
-  parentFolderId: z.string().uuid().optional().nullable(),
+  parentFolderId: z.string().guid().optional().nullable(),
 })
 
 export async function POST(request: NextRequest) {
@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
     const session = await requirePermission(...P.security.myVault.create())
     const parsed = folderSchema.safeParse(await request.json())
     if (!parsed.success) {
-      return NextResponse.json({ error: parsed.error.errors[0]?.message ?? "Validation failed" }, { status: 400 })
+      return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Validation failed" }, { status: 400 })
     }
 
     const folder = await createVaultFolder(session.orgId, session.userId, parsed.data.name, parsed.data.parentFolderId)

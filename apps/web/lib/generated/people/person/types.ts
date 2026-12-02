@@ -24,15 +24,15 @@ export const personStatusVariants: Record<PersonStatus, { label: string; variant
  * Base Person schema (for API responses)
  */
 export const PersonSchema = z.object({
-  id: z.string().uuid(),
+  id: z.string().guid(),
   slug: z.string(),
   name: z.string().min(1, "Name is required"),
   email: z.string().email("Invalid email address"),
   role: z.string().min(1, "Role is required"),
-  roleId: z.string().uuid().optional().nullable(),
+  roleId: z.string().guid().optional().nullable(),
   team: z.string().optional(),
-  teamId: z.string().uuid().optional().nullable(),
-  manager_id: z.string().uuid().optional().nullable(),
+  teamId: z.string().guid().optional().nullable(),
+  manager_id: z.string().guid().optional().nullable(),
   status: z.enum(personStatusValues),
   startDate: z.string().min(1, "Start date is required"),
   endDate: z.string().optional().nullable(),
@@ -52,8 +52,8 @@ export type Person = z.infer<typeof PersonSchema>
 export const CreatePersonSchema = z.object({
   name: z.string().min(1, "Name is required").max(100, "Name too long"),
   email: z.string().email("Invalid email address"),
-  roleId: z.string().uuid().optional().nullable(),
-  teamId: z.string().uuid().optional().nullable(),
+  roleId: z.string().guid().optional().nullable(),
+  teamId: z.string().guid().optional().nullable(),
   status: z.enum(personStatusValues).default("onboarding"),
   startDate: z.string().min(1, "Start date is required"),
   hireDate: z.string().optional(),
@@ -70,8 +70,8 @@ export type CreatePerson = z.infer<typeof CreatePersonSchema>
 export const UpdatePersonSchema = z.object({
   name: z.string().min(1, "Name is required").max(100, "Name too long").optional(),
   email: z.string().email("Invalid email address").optional(),
-  roleId: z.string().uuid().optional().nullable(),
-  teamId: z.string().uuid().optional().nullable(),
+  roleId: z.string().guid().optional().nullable(),
+  teamId: z.string().guid().optional().nullable(),
   status: z.enum(personStatusValues).optional(),
   startDate: z.string().optional(),
   hireDate: z.string().optional(),

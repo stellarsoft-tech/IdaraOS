@@ -15,7 +15,7 @@ import { contentStorageModeValues, rolloutRequirementValues } from "@/lib/db/sch
 
 const UpdateSettingsSchema = z.object({
   contentStorageMode: z.enum(contentStorageModeValues).optional(),
-  defaultFileCategoryId: z.string().uuid().nullable().optional(),
+  defaultFileCategoryId: z.string().guid().nullable().optional(),
   defaultReviewFrequencyDays: z.coerce.number().int().positive().optional(),
   defaultRequirement: z.enum(rolloutRequirementValues).optional(),
   enableEmailNotifications: z.boolean().optional(),

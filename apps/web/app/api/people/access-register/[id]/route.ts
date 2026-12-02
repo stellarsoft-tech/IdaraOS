@@ -14,7 +14,7 @@ import { requirePermission, handleApiError, getAuditLogger } from "@/lib/api/con
 import { P } from "@/lib/rbac/resources"
 
 const UpdateAssignmentSchema = z.object({
-  accessGroupId: z.string().uuid().optional(),
+  accessGroupId: z.string().guid().optional(),
   reviewDueAt: z.string().datetime().nullable().optional(),
   lastReviewedAt: z.string().datetime().nullable().optional(),
   reviewStatus: z.enum(["not_reviewed", "approved", "changes_required", "revoked"]).optional(),
@@ -196,7 +196,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     if (apiError) return apiError
 
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Validation failed", details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: "Validation failed", details: error.issues }, { status: 400 })
     }
 
     console.error("[Access Register API] Error updating access register entry:", error)

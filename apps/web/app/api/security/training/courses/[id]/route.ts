@@ -74,7 +74,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     const parsed = updateCourseSchema.safeParse(await request.json())
     if (!parsed.success) {
-      const issue = parsed.error.errors[0]
+      const issue = parsed.error.issues[0]
       return NextResponse.json(
         {
           error: issue ? `${issue.path.join(".") || "Request"}: ${issue.message}` : "Validation failed",

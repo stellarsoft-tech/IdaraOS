@@ -19,7 +19,7 @@ interface RouteContext {
 const putSchema = z.object({
   type: z.string().trim().min(1).max(64),
   enabled: z.boolean(),
-  settings: z.record(z.unknown()).optional().nullable(),
+  settings: z.record(z.string(), z.unknown()).optional().nullable(),
 })
 
 export async function PUT(request: NextRequest, context: RouteContext) {

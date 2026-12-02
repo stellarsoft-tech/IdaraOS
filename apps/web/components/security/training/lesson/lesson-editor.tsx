@@ -69,7 +69,7 @@ function parseDraft(draft: DraftScene): { scene?: LessonScene; error?: string } 
   }
   const visual = lessonVisualSchema.safeParse(raw)
   if (!visual.success) {
-    const issue = visual.error.errors[0]
+    const issue = visual.error.issues[0]
     return { error: `Visual ${issue.path.join(".") || "content"}: ${issue.message}` }
   }
   return {

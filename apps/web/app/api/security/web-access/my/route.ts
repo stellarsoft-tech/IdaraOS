@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
     const session = await requirePermission(...P.security.myElevation.create())
     const parsed = createSchema.safeParse(await request.json())
     if (!parsed.success) {
-      return NextResponse.json({ error: parsed.error.errors[0]?.message ?? "Validation failed" }, { status: 400 })
+      return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Validation failed" }, { status: 400 })
     }
     const domain = normalizeDomainPattern(parsed.data.domain)
     if (!domain) {

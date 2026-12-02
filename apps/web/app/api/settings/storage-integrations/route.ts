@@ -32,7 +32,7 @@ const CreateStorageIntegrationSchema = z.object({
   // Common
   basePath: z.string().optional(),
   useEntraAuth: z.boolean().default(true),
-  settings: z.record(z.unknown()).optional(),
+  settings: z.record(z.string(), z.unknown()).optional(),
 })
 
 // Response transformer

@@ -17,7 +17,7 @@ const CreateUserSchema = z.object({
   name: z.string().min(1).max(100),
   email: z.string().email(),
   role: z.enum(userRoleValues),
-  personId: z.string().uuid().optional().nullable(),
+  personId: z.string().guid().optional().nullable(),
   entraId: z.string().optional().nullable(),
 })
 

@@ -66,14 +66,14 @@ import { z } from "zod"
 // Helper to transform __none__ to null for optional UUID fields
 const optionalUuid = z.preprocess(
   (val) => (val === "__none__" || val === "" ? null : val),
-  z.string().uuid().nullable().optional()
+  z.string().guid().nullable().optional()
 )
 
 // Form schemas - teamId is required
 const createRoleSchema = z.object({
   name: z.string().min(1, "Name is required").max(100, "Name too long"),
   description: z.string().max(500, "Description too long").optional(),
-  teamId: z.string().uuid("Team is required"),
+  teamId: z.string().guid("Team is required"),
   parentRoleId: optionalUuid,
 })
 

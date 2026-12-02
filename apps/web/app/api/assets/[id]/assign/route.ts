@@ -12,7 +12,7 @@ import { P } from "@/lib/rbac/resources"
 import { z } from "zod"
 
 const AssignSchema = z.object({
-  personId: z.string().uuid("Invalid person ID"),
+  personId: z.string().guid("Invalid person ID"),
   notes: z.string().optional(),
 })
 

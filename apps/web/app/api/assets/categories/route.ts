@@ -27,7 +27,7 @@ function slugify(name: string): string {
 const CreateCategorySchema = z.object({
   name: z.string().min(1, "Name is required"),
   description: z.string().optional(),
-  parentId: z.string().uuid().optional().nullable(),
+  parentId: z.string().guid().optional().nullable(),
   icon: z.string().default("Box"),
   color: z.string().default("gray"),
   defaultDepreciationYears: z.number().min(0).max(50).optional(),
@@ -40,10 +40,10 @@ const CreateCategorySchema = z.object({
 // Bulk update schema
 const BulkUpdateCategoriesSchema = z.object({
   updates: z.array(z.object({
-    id: z.string().uuid(),
+    id: z.string().guid(),
     positionX: z.number().int().optional(),
     positionY: z.number().int().optional(),
-    parentId: z.string().uuid().nullable().optional(),
+    parentId: z.string().guid().nullable().optional(),
     level: z.number().int().min(0).optional(),
     sortOrder: z.number().int().min(0).optional(),
   })),

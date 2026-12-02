@@ -28,7 +28,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const parsed = denySchema.safeParse(await request.json().catch(() => ({})))
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.errors[0]?.message ?? "Validation failed" },
+        { error: parsed.error.issues[0]?.message ?? "Validation failed" },
         { status: 400 }
       )
     }

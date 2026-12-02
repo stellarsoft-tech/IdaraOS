@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
+import { partialUpdate } from "@/lib/zod-partial"
 import { db } from "@/lib/db"
 import { 
   securityFrameworks,
@@ -33,7 +34,7 @@ const createFrameworkSchema = z.object({
   expiresAt: z.string().optional(),
 })
 
-const updateFrameworkSchema = createFrameworkSchema.partial()
+const updateFrameworkSchema = partialUpdate(createFrameworkSchema)
 
 // ============================================================================
 // GET - List Frameworks
@@ -191,7 +192,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Error creating framework:", error)
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Validation error", details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: "Validation error", details: error.issues }, { status: 400 })
     }
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }

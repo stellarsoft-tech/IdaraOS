@@ -37,7 +37,7 @@ const UpdateStorageIntegrationSchema = z.object({
   // Common
   basePath: z.string().optional().nullable(),
   useEntraAuth: z.boolean().optional(),
-  settings: z.record(z.unknown()).optional().nullable(),
+  settings: z.record(z.string(), z.unknown()).optional().nullable(),
 })
 
 // Response transformer

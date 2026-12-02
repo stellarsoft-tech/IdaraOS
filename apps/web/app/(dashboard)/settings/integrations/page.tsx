@@ -1340,7 +1340,7 @@ const storageIntegrationSchema = z.object({
   connectionString: z.string().optional().nullable(),
   // Common fields
   basePath: z.string().max(500).optional().nullable(),
-  useEntraAuth: z.boolean().optional().default(true),
+  useEntraAuth: z.boolean(),
 }).superRefine((data, ctx) => {
   // SharePoint requires siteUrl
   if (data.provider === "sharepoint" && (!data.siteUrl || data.siteUrl === "")) {

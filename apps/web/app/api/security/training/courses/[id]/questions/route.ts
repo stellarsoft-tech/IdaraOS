@@ -56,7 +56,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     const parsed = replaceQuestionsSchema.safeParse(await request.json())
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.errors[0]?.message ?? "Validation failed", details: parsed.error.flatten() },
+        { error: parsed.error.issues[0]?.message ?? "Validation failed", details: parsed.error.flatten() },
         { status: 400 }
       )
     }

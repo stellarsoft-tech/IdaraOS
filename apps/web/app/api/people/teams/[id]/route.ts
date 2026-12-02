@@ -17,8 +17,8 @@ import { z } from "zod"
 const UpdateTeamSchema = z.object({
   name: z.string().min(1, "Name is required").max(100, "Name too long").optional(),
   description: z.string().max(500, "Description too long").nullable().optional(),
-  leadId: z.string().uuid().nullable().optional(),
-  parentTeamId: z.string().uuid().nullable().optional(),
+  leadId: z.string().guid().nullable().optional(),
+  parentTeamId: z.string().guid().nullable().optional(),
   sortOrder: z.number().int().optional(),
   positionX: z.number().int().optional(),
   positionY: z.number().int().optional(),
@@ -311,7 +311,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Validation failed", details: error.errors },
+        { error: "Validation failed", details: error.issues },
         { status: 400 }
       )
     }

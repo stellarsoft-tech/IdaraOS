@@ -19,7 +19,7 @@ interface RouteContext {
 
 const assignSchema = z
   .object({
-    userIds: z.array(z.string().uuid()).max(1000).optional(),
+    userIds: z.array(z.string().guid()).max(1000).optional(),
     allUsers: z.boolean().optional(),
     dueDate: z
       .string()
@@ -82,7 +82,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const parsed = assignSchema.safeParse(await request.json())
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.errors[0]?.message ?? "Validation failed" },
+        { error: parsed.error.issues[0]?.message ?? "Validation failed" },
         { status: 400 }
       )
     }

@@ -17,9 +17,9 @@ import { z } from "zod"
 const CreateRoleSchema = z.object({
   name: z.string().min(1, "Name is required").max(100, "Name too long"),
   description: z.string().max(500, "Description too long").optional(),
-  teamId: z.string().uuid().optional(), // Deprecated, use teamIds
-  teamIds: z.array(z.string().uuid()).optional(), // All team IDs
-  parentRoleId: z.string().uuid().nullable().optional(),
+  teamId: z.string().guid().optional(), // Deprecated, use teamIds
+  teamIds: z.array(z.string().guid()).optional(), // All team IDs
+  parentRoleId: z.string().guid().nullable().optional(),
   level: z.number().int().min(0).optional(),
   sortOrder: z.number().int().optional(),
   positionX: z.number().int().optional(),
@@ -32,12 +32,12 @@ const CreateRoleSchema = z.object({
 // Bulk update schema for designer
 const BulkUpdateSchema = z.object({
   updates: z.array(z.object({
-    id: z.string().uuid(),
+    id: z.string().guid(),
     positionX: z.number().int().optional(),
     positionY: z.number().int().optional(),
-    parentRoleId: z.string().uuid().nullable().optional(),
-    teamId: z.string().uuid().optional(), // Deprecated, use teamIds
-    teamIds: z.array(z.string().uuid()).optional(), // All team IDs
+    parentRoleId: z.string().guid().nullable().optional(),
+    teamId: z.string().guid().optional(), // Deprecated, use teamIds
+    teamIds: z.array(z.string().guid()).optional(), // All team IDs
     level: z.number().int().min(0).optional(),
     sortOrder: z.number().int().optional(),
   })),
@@ -403,7 +403,7 @@ export async function POST(request: NextRequest) {
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Validation failed", details: error.errors },
+        { error: "Validation failed", details: error.issues },
         { status: 400 }
       )
     }
@@ -519,7 +519,7 @@ export async function PUT(request: NextRequest) {
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Validation failed", details: error.errors },
+        { error: "Validation failed", details: error.issues },
         { status: 400 }
       )
     }

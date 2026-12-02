@@ -30,7 +30,7 @@ const updateFrameworkSchema = z.object({
   certificateNumber: z.string().optional().nullable(),
   certifiedAt: z.string().optional().nullable(),
   expiresAt: z.string().optional().nullable(),
-  settings: z.record(z.unknown()).optional(),
+  settings: z.record(z.string(), z.unknown()).optional(),
 })
 
 // ============================================================================
@@ -180,7 +180,7 @@ export async function PATCH(
   } catch (error) {
     console.error("Error updating framework:", error)
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Validation error", details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: "Validation error", details: error.issues }, { status: 400 })
     }
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }

@@ -144,7 +144,7 @@ export const formConfig: FormConfig = {
 // Helper to handle empty strings as null for optional UUID fields
 const optionalUuid = z.preprocess(
   (val) => (val === "" || val === "__none__" ? null : val),
-  z.string().uuid().nullable().optional()
+  z.string().guid().nullable().optional()
 )
 
 /**

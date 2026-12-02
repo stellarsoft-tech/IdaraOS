@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
+import { partialUpdate } from "@/lib/zod-partial"
 import { db } from "@/lib/db"
 import { 
   securityControls, 
@@ -29,7 +30,7 @@ const createControlSchema = z.object({
   controlId: z.string().min(1, "Control ID is required").max(50),
   title: z.string().min(1, "Title is required").max(200),
   description: z.string().optional(),
-  ownerId: z.string().uuid().optional().nullable(),
+  ownerId: z.string().guid().optional().nullable(),
   status: z.enum(controlStatusValues).optional().default("active"),
   implementationStatus: z.enum(controlImplementationStatusValues).optional().default("not_implemented"),
   implementationNotes: z.string().optional(),
@@ -39,7 +40,7 @@ const createControlSchema = z.object({
   nextReviewAt: z.string().optional(),
 })
 
-const updateControlSchema = createControlSchema.partial().extend({
+const updateControlSchema = partialUpdate(createControlSchema).extend({
   lastTestedAt: z.string().optional(),
   implementedAt: z.string().optional(),
 })
@@ -48,7 +49,7 @@ const querySchema = z.object({
   search: z.string().optional(),
   status: z.enum(controlStatusValues).optional(),
   implementationStatus: z.enum(controlImplementationStatusValues).optional(),
-  ownerId: z.string().uuid().optional(),
+  ownerId: z.string().guid().optional(),
   category: z.string().optional(),
   page: z.coerce.number().int().min(1).optional().default(1),
   limit: z.coerce.number().int().min(1).max(SECURITY_CONTROLS_LIST_FETCH_LIMIT).optional().default(SECURITY_CONTROLS_LIST_FETCH_LIMIT),
@@ -205,7 +206,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("Error fetching controls:", error)
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Invalid query parameters", details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: "Invalid query parameters", details: error.issues }, { status: 400 })
     }
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
@@ -276,7 +277,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Error creating control:", error)
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Validation error", details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: "Validation error", details: error.issues }, { status: 400 })
     }
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }

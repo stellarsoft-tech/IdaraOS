@@ -180,7 +180,7 @@ describe("Security Training - starter library", () => {
 
     for (const course of TRAINING_LIBRARY) {
       const lesson = trainingLessonSchema.safeParse(course.lesson)
-      expect(lesson.success, `${course.key} lesson: ${lesson.error?.errors[0]?.message}`).toBe(true)
+      expect(lesson.success, `${course.key} lesson: ${lesson.error?.issues[0]?.message}`).toBe(true)
       expect(course.questions).toHaveLength(QUESTIONS_PER_COURSE)
       expect(course.passingScore).toBeGreaterThanOrEqual(0)
       expect(course.passingScore).toBeLessThanOrEqual(100)

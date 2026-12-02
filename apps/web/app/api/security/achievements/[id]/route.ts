@@ -181,7 +181,7 @@ export async function PATCH(
     console.error("Error updating achievement:", error)
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Validation failed", details: error.errors },
+        { error: "Validation failed", details: error.issues },
         { status: 400 }
       )
     }

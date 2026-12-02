@@ -19,7 +19,7 @@ const CreateFileCategorySchema = z.object({
   icon: z.string().optional(),
   color: z.string().optional(),
   moduleScope: z.enum(["people", "assets", "workflows", "security", "docs", "vendors"]),
-  storageIntegrationId: z.string().uuid().optional().nullable(),
+  storageIntegrationId: z.string().guid().optional().nullable(),
   folderPath: z.string().optional(),
   isRequired: z.boolean().default(false),
   maxFileSize: z.number().int().positive().optional().nullable(),

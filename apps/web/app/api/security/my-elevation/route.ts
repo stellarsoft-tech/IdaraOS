@@ -26,9 +26,9 @@ import { ensureDefaultCatalog } from "@/lib/security/software-server"
 import { notifyNewRequest } from "@/lib/security/elevation-notify"
 
 const createRequestSchema = z.object({
-  assetId: z.string().uuid("Choose a device"),
+  assetId: z.string().guid("Choose a device"),
   // Install an approved catalog app...
-  catalogAppId: z.string().uuid().optional().nullable(),
+  catalogAppId: z.string().guid().optional().nullable(),
   // ...or temporary admin access (credentials)
   minutes: z.number().int().optional().nullable(),
   appName: z.string().trim().max(200, "App name must be 200 characters or fewer").optional().nullable(),
@@ -205,7 +205,7 @@ export async function POST(request: NextRequest) {
     const parsed = createRequestSchema.safeParse(await request.json())
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.errors[0]?.message ?? "Validation failed" },
+        { error: parsed.error.issues[0]?.message ?? "Validation failed" },
         { status: 400 }
       )
     }

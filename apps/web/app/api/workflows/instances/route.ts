@@ -21,16 +21,16 @@ import { z } from "zod"
 
 // Create instance schema
 const CreateInstanceSchema = z.object({
-  templateId: z.string().uuid("Invalid template ID"),
+  templateId: z.string().guid("Invalid template ID"),
   entityType: z.string().min(1, "Entity type is required"),
-  entityId: z.string().uuid("Invalid entity ID"),
+  entityId: z.string().guid("Invalid entity ID"),
   name: z.string().optional(), // If not provided, uses template name
   dueAt: z.string().datetime().optional(),
   // Optional person to assign otherwise-unassigned steps to. Lets the creator
   // route a workflow's tasks to a specific user at instantiation time so those
   // tasks show up in that user's "My Tasks".
-  assigneePersonId: z.string().uuid().nullable().optional(),
-  metadata: z.record(z.unknown()).optional(),
+  assigneePersonId: z.string().guid().nullable().optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 })
 
 // Template info type

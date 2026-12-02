@@ -15,7 +15,7 @@ interface RouteContext {
   params: Promise<{ id: string }>
 }
 
-const memberSchema = z.object({ userId: z.string().uuid() })
+const memberSchema = z.object({ userId: z.string().guid() })
 
 export async function GET(_request: NextRequest, context: RouteContext) {
   try {

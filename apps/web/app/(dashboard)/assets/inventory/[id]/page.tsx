@@ -131,7 +131,7 @@ const editAssetSchema = z.object({
   warrantyEnd: z.string().optional().nullable(),
   location: z.string().optional().nullable(),
   notes: z.string().optional().nullable(),
-  assignedToId: z.string().uuid().optional().nullable(),
+  assignedToId: z.string().guid().optional().nullable(),
   assignedAt: z.string().optional().nullable(),
 })
 

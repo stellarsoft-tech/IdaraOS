@@ -20,13 +20,13 @@ import { getAuditLogger } from "@/lib/api/context"
 // ============================================================================
 
 const createMappingSchema = z.object({
-  standardControlId: z.string().uuid(),
+  standardControlId: z.string().guid(),
   coverageLevel: z.enum(["full", "partial"]).optional().default("full"),
   notes: z.string().optional(),
 })
 
 const deleteMappingSchema = z.object({
-  mappingId: z.string().uuid(),
+  mappingId: z.string().guid(),
 })
 
 // ============================================================================
@@ -183,7 +183,7 @@ export async function POST(
   } catch (error) {
     console.error("Error creating control mapping:", error)
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Validation error", details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: "Validation error", details: error.issues }, { status: 400 })
     }
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }

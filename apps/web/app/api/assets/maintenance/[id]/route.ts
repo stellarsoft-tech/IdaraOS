@@ -23,7 +23,7 @@ const UpdateMaintenanceSchema = z.object({
   completedDate: z.string().optional().nullable(),
   cost: z.string().optional().nullable(),
   vendor: z.string().optional().nullable(),
-  assignedToId: z.string().uuid().optional().nullable(),
+  assignedToId: z.string().guid().optional().nullable(),
   notes: z.string().optional().nullable(),
 })
 

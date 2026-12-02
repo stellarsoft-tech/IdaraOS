@@ -17,9 +17,9 @@ import { z } from "zod"
 const UpdateRoleSchema = z.object({
   name: z.string().min(1, "Name is required").max(100, "Name too long").optional(),
   description: z.string().max(500, "Description too long").nullable().optional(),
-  teamId: z.string().uuid().optional(), // Deprecated, use teamIds
-  teamIds: z.array(z.string().uuid()).optional(), // All team IDs - replaces existing teams
-  parentRoleId: z.string().uuid().nullable().optional(),
+  teamId: z.string().guid().optional(), // Deprecated, use teamIds
+  teamIds: z.array(z.string().guid()).optional(), // All team IDs - replaces existing teams
+  parentRoleId: z.string().guid().nullable().optional(),
   level: z.number().int().min(0).optional(),
   sortOrder: z.number().int().optional(),
   positionX: z.number().int().optional(),
@@ -408,7 +408,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Validation failed", details: error.errors },
+        { error: "Validation failed", details: error.issues },
         { status: 400 }
       )
     }

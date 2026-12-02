@@ -24,7 +24,7 @@ const CreateLevelSchema = z.object({
 // Bulk update schema for reordering
 const BulkUpdateSchema = z.object({
   updates: z.array(z.object({
-    id: z.string().uuid(),
+    id: z.string().guid(),
     name: z.string().min(1).max(100).optional(),
     code: z.string().min(1).max(10).optional(),
     description: z.string().max(500).nullable().optional(),
@@ -150,7 +150,7 @@ export async function POST(request: NextRequest) {
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Validation failed", details: error.errors },
+        { error: "Validation failed", details: error.issues },
         { status: 400 }
       )
     }
@@ -237,7 +237,7 @@ export async function PUT(request: NextRequest) {
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Validation failed", details: error.errors },
+        { error: "Validation failed", details: error.issues },
         { status: 400 }
       )
     }

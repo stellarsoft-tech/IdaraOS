@@ -92,7 +92,7 @@ export interface FormDrawerProps<T = Record<string, unknown>> {
   fields: FormFieldDef[] | string[]
   // Pattern 2: Config-based (optional)
   config?: FormConfig
-  schema?: z.ZodType<FieldValues>
+  schema?: z.ZodType<FieldValues, FieldValues>
   defaultValues?: Record<string, unknown>
   mode?: "create" | "edit"
   onSubmit: (data: T) => Promise<void> | void

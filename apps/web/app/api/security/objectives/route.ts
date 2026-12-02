@@ -28,7 +28,7 @@ const createObjectiveSchema = z.object({
   achievementStatus: z.enum(objectiveAchievementStatusValues).default("not_measured"),
   kpis: z.array(z.string()).optional(),
   successCriteria: z.string().optional(),
-  ownerId: z.string().uuid().optional().nullable(),
+  ownerId: z.string().guid().optional().nullable(),
   linkedEvidenceIds: z.array(z.string()).optional(),
   linkedDocumentIds: z.array(z.string()).optional(),
   frameworkCode: z.string().optional(),
@@ -230,7 +230,7 @@ export async function POST(request: NextRequest) {
     console.error("Error creating objective:", error)
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Validation failed", details: error.errors },
+        { error: "Validation failed", details: error.issues },
         { status: 400 }
       )
     }

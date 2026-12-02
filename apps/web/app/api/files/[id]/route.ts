@@ -19,7 +19,7 @@ interface RouteParams {
 // Update schema
 const UpdateFileSchema = z.object({
   name: z.string().min(1).optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 })
 
 // Response transformer

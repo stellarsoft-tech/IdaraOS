@@ -17,11 +17,11 @@ const itemSchema = z.object({
   username: z.string().trim().max(400).optional().nullable(),
   url: z.string().trim().max(2000).optional().nullable(),
   favorite: z.boolean().optional(),
-  folderId: z.string().uuid().optional().nullable(),
+  folderId: z.string().guid().optional().nullable(),
   password: z.string().max(1000).optional().nullable(),
   notes: z.string().max(20000).optional().nullable(),
   totp: z.string().max(2000).optional().nullable(),
-  extra: z.record(z.unknown()).optional().nullable(),
+  extra: z.record(z.string(), z.unknown()).optional().nullable(),
 })
 
 export async function POST(request: NextRequest) {
@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
     const session = await requirePermission(...P.security.myVault.create())
     const parsed = itemSchema.safeParse(await request.json())
     if (!parsed.success) {
-      return NextResponse.json({ error: parsed.error.errors[0]?.message ?? "Validation failed" }, { status: 400 })
+      return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Validation failed" }, { status: 400 })
     }
 
     const item = await createVaultItem(session.orgId, session.userId, parsed.data)

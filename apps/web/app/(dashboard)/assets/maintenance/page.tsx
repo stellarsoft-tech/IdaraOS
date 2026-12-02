@@ -74,7 +74,7 @@ const typeLabels: Record<string, string> = {
 
 // Form schema
 const createMaintenanceSchema = z.object({
-  assetId: z.string().uuid("Select an asset"),
+  assetId: z.string().guid("Select an asset"),
   type: z.enum(["scheduled", "repair", "upgrade"]),
   status: z.enum(["scheduled", "in_progress", "completed", "cancelled"]).default("scheduled"),
   description: z.string().optional(),

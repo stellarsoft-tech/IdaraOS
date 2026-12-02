@@ -7,7 +7,7 @@ import { softwareAccessValues, softwareUpdateMethodValues } from "@/lib/db/schem
 import { MAX_VS_WORKLOADS, isValidVsWorkload, isValidWingetId, isVisualStudioPackage } from "./software"
 import { getRequiredGroupIds } from "./software-intune"
 
-const guid = z.string().uuid("Must be a valid ID")
+const guid = z.string().guid("Must be a valid ID")
 const optionalText = (max: number) => z.string().trim().max(max).optional().nullable()
 
 export const catalogAppFieldsSchema = z.object({

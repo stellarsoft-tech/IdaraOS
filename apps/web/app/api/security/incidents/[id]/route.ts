@@ -25,7 +25,7 @@ const updateIncidentSchema = z.object({
   severity: z.enum(incidentSeverityValues).optional(),
   status: z.enum(incidentStatusValues).optional(),
   publicationStatus: z.enum(incidentPublicationStatusValues).optional(),
-  ownerId: z.string().uuid().optional().nullable(),
+  ownerId: z.string().guid().optional().nullable(),
   linkedEvidenceIds: z.array(z.string()).optional(),
   detectedAt: z.string().optional().nullable(),
   reportedAt: z.string().optional().nullable(),
@@ -250,7 +250,7 @@ export async function PATCH(
   } catch (error) {
     console.error("Error updating incident:", error)
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Validation failed", details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: "Validation failed", details: error.issues }, { status: 400 })
     }
     return NextResponse.json({ error: "Failed to update incident" }, { status: 500 })
   }

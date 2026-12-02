@@ -17,8 +17,8 @@ import { generateSecret, hashSecret } from "@/lib/security/software-updates-serv
 
 const enrollSchema = z.object({
   enrollmentToken: z.string().min(10).max(200),
-  entraDeviceId: z.string().uuid(),
-  intuneDeviceId: z.string().uuid().optional().nullable(),
+  entraDeviceId: z.string().guid(),
+  intuneDeviceId: z.string().guid().optional().nullable(),
   hostname: z.string().trim().min(1).max(63),
   serialNumber: z.string().trim().max(100).optional().nullable(),
   osVersion: z.string().trim().max(100).optional().nullable(),

@@ -24,7 +24,7 @@ const updateAuditSchema = z.object({
   title: z.string().min(1).max(200).optional(),
   type: z.enum(auditTypeValues).optional(),
   status: z.enum(auditStatusValues).optional(),
-  frameworkId: z.string().uuid().optional().nullable(),
+  frameworkId: z.string().guid().optional().nullable(),
   startDate: z.string().optional().nullable(),
   endDate: z.string().optional().nullable(),
   scope: z.string().optional().nullable(),
@@ -185,7 +185,7 @@ export async function PATCH(
   } catch (error) {
     console.error("Error updating audit:", error)
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Validation failed", details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: "Validation failed", details: error.issues }, { status: 400 })
     }
     return NextResponse.json({ error: "Failed to update audit" }, { status: 500 })
   }

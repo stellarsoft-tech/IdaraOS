@@ -26,7 +26,7 @@ const UpdateOrganizationSchema = z.object({
   timezone: z.string().optional(),
   dateFormat: z.string().optional(),
   currency: z.string().length(3).optional(),
-  settings: z.record(z.unknown()).optional(),
+  settings: z.record(z.string(), z.unknown()).optional(),
 })
 
 /**

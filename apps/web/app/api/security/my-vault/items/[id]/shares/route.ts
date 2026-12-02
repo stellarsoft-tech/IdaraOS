@@ -32,8 +32,8 @@ export async function GET(_request: NextRequest, context: RouteContext) {
 
 const shareSchema = z
   .object({
-    targetUserId: z.string().uuid().optional().nullable(),
-    targetGroupId: z.string().uuid().optional().nullable(),
+    targetUserId: z.string().guid().optional().nullable(),
+    targetGroupId: z.string().guid().optional().nullable(),
     permission: z.enum(vaultSharePermissionValues),
     expiresAt: z.string().datetime().optional().nullable(),
   })
@@ -45,7 +45,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const { id } = await context.params
     const parsed = shareSchema.safeParse(await request.json())
     if (!parsed.success) {
-      return NextResponse.json({ error: parsed.error.errors[0]?.message ?? "Validation failed" }, { status: 400 })
+      return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Validation failed" }, { status: 400 })
     }
 
     const share = await createShare(session.orgId, session.userId, { itemId: id, ...parsed.data })

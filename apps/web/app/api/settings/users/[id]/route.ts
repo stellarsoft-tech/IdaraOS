@@ -20,7 +20,7 @@ const UpdateUserSchema = z.object({
   email: z.string().email().optional(),
   role: z.enum(userRoleValues).optional(),
   status: z.enum(userStatusValues).optional(),
-  personId: z.string().uuid().optional().nullable(),
+  personId: z.string().guid().optional().nullable(),
   avatar: z.string().url().optional().nullable(),
 })
 

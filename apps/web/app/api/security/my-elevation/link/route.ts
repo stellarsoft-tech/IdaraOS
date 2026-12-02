@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
 
     const parsed = linkSchema.safeParse(await request.json().catch(() => null))
     if (!parsed.success) {
-      return NextResponse.json({ error: parsed.error.errors[0]?.message ?? "Invalid code" }, { status: 400 })
+      return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid code" }, { status: 400 })
     }
     const userCode = normalizeUserCode(parsed.data.code)
     if (!userCode) {

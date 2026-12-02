@@ -90,6 +90,7 @@ import { StatCard } from "@/components/stat-card"
 import { useCanAccess, usePermission } from "@/lib/rbac/context"
 import { cn } from "@/lib/utils"
 import { z } from "zod"
+import { partialUpdate } from "@/lib/zod-partial"
 
 // Category components
 import { CategoryTreeView } from "@/components/assets/category-tree-view"
@@ -270,7 +271,7 @@ const createCategorySchema = z.object({
   defaultDepreciationYears: z.coerce.number().min(0).max(50).optional(),
 })
 
-const editCategorySchema = createCategorySchema.partial()
+const editCategorySchema = partialUpdate(createCategorySchema)
 
 export default function CategoriesPage() {
   const canAccess = useCanAccess("assets.categories")

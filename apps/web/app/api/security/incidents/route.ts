@@ -22,7 +22,7 @@ const createIncidentSchema = z.object({
   classification: z.enum(incidentClassificationValues).default("incident"),
   severity: z.enum(incidentSeverityValues).default("p3"),
   status: z.enum(incidentStatusValues).default("draft"),
-  ownerId: z.string().uuid().optional().nullable(),
+  ownerId: z.string().guid().optional().nullable(),
   linkedEvidenceIds: z.array(z.string()).optional(),
   impactDescription: z.string().optional(),
   notes: z.string().optional(),
@@ -151,7 +151,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Error creating incident:", error)
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Validation failed", details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: "Validation failed", details: error.issues }, { status: 400 })
     }
     return NextResponse.json({ error: "Failed to create incident" }, { status: 500 })
   }

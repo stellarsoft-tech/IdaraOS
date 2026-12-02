@@ -25,10 +25,10 @@ const createFindingSchema = z.object({
   severity: z.enum(findingSeverityValues),
   status: z.enum(findingStatusValues).optional().default("open"),
   evidence: z.string().optional(),
-  linkedEvidenceIds: z.array(z.string().uuid()).optional().default([]),
+  linkedEvidenceIds: z.array(z.string().guid()).optional().default([]),
   recommendation: z.string().optional(),
   dueDate: z.string().optional(),
-  controlId: z.string().uuid().optional().nullable(),
+  controlId: z.string().guid().optional().nullable(),
 })
 
 function toDateString(value: string | null | undefined): string | null {
@@ -176,7 +176,7 @@ export async function POST(
   } catch (error) {
     console.error("Error creating audit finding:", error)
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Validation failed", details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: "Validation failed", details: error.issues }, { status: 400 })
     }
     return NextResponse.json({ error: "Failed to create finding" }, { status: 500 })
   }

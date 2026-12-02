@@ -22,7 +22,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const { id } = await context.params
     const parsed = renameSchema.safeParse(await request.json())
     if (!parsed.success) {
-      return NextResponse.json({ error: parsed.error.errors[0]?.message ?? "Validation failed" }, { status: 400 })
+      return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Validation failed" }, { status: 400 })
     }
     const ok = await renameGroup(session.orgId, id, parsed.data.name)
     if (!ok) return NextResponse.json({ error: "Group not found" }, { status: 404 })

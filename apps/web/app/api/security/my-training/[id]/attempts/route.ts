@@ -22,7 +22,7 @@ interface RouteContext {
 }
 
 const submitSchema = z.object({
-  answers: z.record(z.string().uuid(), z.number().int().min(0)),
+  answers: z.record(z.string().guid(), z.number().int().min(0)),
 })
 
 class AttemptRejected extends Error {

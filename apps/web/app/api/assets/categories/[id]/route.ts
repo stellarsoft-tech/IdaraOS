@@ -27,7 +27,7 @@ function slugify(name: string): string {
 const UpdateCategorySchema = z.object({
   name: z.string().min(1).optional(),
   description: z.string().optional().nullable(),
-  parentId: z.string().uuid().optional().nullable(),
+  parentId: z.string().guid().optional().nullable(),
   icon: z.string().optional(),
   color: z.string().optional(),
   defaultDepreciationYears: z.number().min(0).max(50).optional().nullable(),

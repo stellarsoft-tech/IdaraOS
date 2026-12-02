@@ -14,7 +14,7 @@ import { z } from "zod"
 
 // Create maintenance schema
 const CreateMaintenanceSchema = z.object({
-  assetId: z.string().uuid("Invalid asset ID"),
+  assetId: z.string().guid("Invalid asset ID"),
   type: z.enum(["scheduled", "repair", "upgrade"]),
   status: z.enum(["scheduled", "in_progress", "completed", "cancelled"]).default("scheduled"),
   description: z.string().optional(),
@@ -22,7 +22,7 @@ const CreateMaintenanceSchema = z.object({
   completedDate: z.string().optional(),
   cost: z.string().optional(),
   vendor: z.string().optional(),
-  assignedToId: z.string().uuid().optional(),
+  assignedToId: z.string().guid().optional(),
   notes: z.string().optional(),
 })
 

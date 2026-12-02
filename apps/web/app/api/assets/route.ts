@@ -13,7 +13,7 @@ import { P } from "@/lib/rbac/resources"
 import { z } from "zod"
 
 // Helper to convert empty strings to null/undefined for optional UUID fields
-const optionalUuid = z.string().transform(val => val === "" ? undefined : val).pipe(z.string().uuid().optional())
+const optionalUuid = z.string().transform(val => val === "" ? undefined : val).pipe(z.string().guid().optional())
 
 // Helper to convert empty strings to undefined for optional string fields
 const optionalString = z.string().transform(val => val === "" ? undefined : val).optional()

@@ -25,7 +25,7 @@ const createAuditSchema = z.object({
   title: z.string().min(1, "Title is required").max(200),
   type: z.enum(auditTypeValues).default("internal"),
   status: z.enum(auditStatusValues).default("planned"),
-  frameworkId: z.string().uuid().optional().nullable(),
+  frameworkId: z.string().guid().optional().nullable(),
   startDate: z.string().optional(),
   endDate: z.string().optional(),
   scope: z.string().optional(),
@@ -41,7 +41,7 @@ const querySchema = z.object({
   search: z.string().optional(),
   type: z.enum(auditTypeValues).optional(),
   status: z.enum(auditStatusValues).optional(),
-  frameworkId: z.string().uuid().optional(),
+  frameworkId: z.string().guid().optional(),
   page: z.coerce.number().int().min(1).optional().default(1),
   limit: z.coerce.number().int().min(1).max(100).optional().default(50),
 })
@@ -143,7 +143,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("Error fetching audits:", error)
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Invalid query parameters", details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: "Invalid query parameters", details: error.issues }, { status: 400 })
     }
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
@@ -235,7 +235,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Error creating audit:", error)
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Validation error", details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: "Validation error", details: error.issues }, { status: 400 })
     }
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }

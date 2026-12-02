@@ -24,8 +24,8 @@ import { z } from "zod"
 const UpdateInstanceSchema = z.object({
   status: z.enum(["pending", "in_progress", "completed", "cancelled", "on_hold"]).optional(),
   dueAt: z.string().datetime().optional(),
-  ownerId: z.string().uuid().nullable().optional(),
-  metadata: z.record(z.unknown()).optional(),
+  ownerId: z.string().guid().nullable().optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 })
 
 interface RouteParams {

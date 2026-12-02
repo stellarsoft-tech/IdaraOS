@@ -29,7 +29,7 @@ const _UpdateTemplateSchema = z.object({
   status: z.enum(["draft", "active", "archived"]).optional(),
   isActive: z.boolean().optional(),
   defaultDueDays: z.number().optional(),
-  settings: z.record(z.unknown()).optional(),
+  settings: z.record(z.string(), z.unknown()).optional(),
 })
 
 // Step schema for saving the full template
@@ -44,16 +44,16 @@ const StepSchema = z.object({
   positionX: z.number().default(0),
   positionY: z.number().default(0),
   assigneeType: z.enum(["specific_user", "role", "dynamic_manager", "dynamic_creator", "unassigned"]).default("unassigned"),
-  assigneeConfig: z.record(z.unknown()).optional().nullable(),
-  defaultAssigneeId: z.string().uuid().nullable().optional(),
+  assigneeConfig: z.record(z.string(), z.unknown()).optional().nullable(),
+  defaultAssigneeId: z.string().guid().nullable().optional(),
   dueOffsetDays: z.number().optional().nullable(),
   dueOffsetFrom: z.string().default("workflow_start"),
   isRequired: z.boolean().default(true),
   // Attachment configuration
   attachmentsEnabled: z.boolean().default(true),
-  fileCategoryId: z.string().uuid().nullable().optional(),
+  fileCategoryId: z.string().guid().nullable().optional(),
   filePathPrefix: z.string().optional().nullable(),
-  metadata: z.record(z.unknown()).optional().nullable(),
+  metadata: z.record(z.string(), z.unknown()).optional().nullable(),
 })
 
 // Edge schema - accepts temp IDs from designer
@@ -62,7 +62,7 @@ const EdgeSchema = z.object({
   sourceStepId: z.string(), // Reference to step (can be temp ID)
   targetStepId: z.string(), // Reference to step (can be temp ID)
   conditionType: z.enum(["always", "if_approved", "if_rejected", "conditional"]).default("always"),
-  conditionConfig: z.record(z.unknown()).optional().nullable(),
+  conditionConfig: z.record(z.string(), z.unknown()).optional().nullable(),
   label: z.string().optional().nullable(),
 })
 
@@ -75,8 +75,8 @@ const SaveTemplateSchema = z.object({
   status: z.enum(["draft", "active", "archived"]).optional(),
   isActive: z.boolean().optional(),
   defaultDueDays: z.number().optional(),
-  defaultOwnerId: z.string().uuid().nullable().optional(),
-  settings: z.record(z.unknown()).optional(),
+  defaultOwnerId: z.string().guid().nullable().optional(),
+  settings: z.record(z.string(), z.unknown()).optional(),
   steps: z.array(StepSchema).optional(),
   edges: z.array(EdgeSchema).optional(),
 })

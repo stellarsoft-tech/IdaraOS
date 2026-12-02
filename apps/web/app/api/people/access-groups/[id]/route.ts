@@ -20,8 +20,8 @@ const UpdateAccessGroupSchema = z.object({
   businessJustification: z.string().min(1, "Business justification is required").max(1500, "Business justification too long").optional(),
   accessItems: z.array(z.string().min(1).max(120)).optional(),
   isoControls: z.array(z.string().min(1).max(30)).optional(),
-  ownerPersonId: z.string().uuid().nullable().optional(),
-  roleIds: z.array(z.string().uuid()).optional(),
+  ownerPersonId: z.string().guid().nullable().optional(),
+  roleIds: z.array(z.string().guid()).optional(),
   reviewFrequency: z.enum(["monthly", "quarterly", "semi_annual", "annual"]).optional(),
   riskLevel: z.enum(["low", "medium", "high", "critical"]).optional(),
   status: z.enum(["active", "draft", "retired"]).optional(),
@@ -235,7 +235,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     if (apiError) return apiError
 
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Validation failed", details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: "Validation failed", details: error.issues }, { status: 400 })
     }
 
     console.error("[Access Groups API] Error updating access group:", error)

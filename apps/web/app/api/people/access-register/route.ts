@@ -14,9 +14,9 @@ import { requirePermission, handleApiError, getAuditLogger } from "@/lib/api/con
 import { P } from "@/lib/rbac/resources"
 
 const CreateAssignmentSchema = z.object({
-  accessGroupId: z.string().uuid(),
-  userId: z.string().uuid(),
-  grantedByPersonId: z.string().uuid().nullable().optional(),
+  accessGroupId: z.string().guid(),
+  userId: z.string().guid(),
+  grantedByPersonId: z.string().guid().nullable().optional(),
   reviewDueAt: z.string().datetime().nullable().optional(),
   reviewStatus: z.enum(["not_reviewed", "approved", "changes_required", "revoked"]).optional(),
   notes: z.string().max(1000, "Notes too long").optional(),
@@ -250,7 +250,7 @@ export async function POST(request: NextRequest) {
     if (apiError) return apiError
 
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Validation failed", details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: "Validation failed", details: error.issues }, { status: 400 })
     }
 
     console.error("[Access Register API] Error assigning access group:", error)

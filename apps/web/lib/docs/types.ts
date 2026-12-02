@@ -3,6 +3,7 @@
  */
 
 import { z } from "zod"
+import { partialUpdate } from "@/lib/zod-partial"
 
 // ============================================================================
 // SCHEMAS
@@ -72,13 +73,13 @@ export const CreateDocumentSchema = z.object({
   tags: z.array(z.string()).optional(),
   status: documentStatusEnum.default("draft"),
   currentVersion: z.string().default("1.0"),
-  ownerId: z.string().uuid().optional().nullable(),
+  ownerId: z.string().guid().optional().nullable(),
   nextReviewAt: z.string().optional().nullable(),
   reviewFrequencyDays: z.coerce.number().int().positive().optional().nullable(),
   showHeader: z.boolean().default(true),
   showFooter: z.boolean().default(true),
   showVersionHistory: z.boolean().default(true),
-  linkedControlIds: z.array(z.string().uuid()).optional(),
+  linkedControlIds: z.array(z.string().guid()).optional(),
   linkedFrameworkCodes: z.array(z.string()).optional(),
   metadata: z.object({
     referenceId: z.string().optional(), // Document reference code (e.g., "SS-ORG-01")
@@ -99,7 +100,7 @@ export type CreateDocument = z.infer<typeof CreateDocumentSchema>
 /**
  * Update document schema
  */
-export const UpdateDocumentSchema = CreateDocumentSchema.partial().extend({
+export const UpdateDocumentSchema = partialUpdate(CreateDocumentSchema).extend({
   publishedAt: z.string().optional().nullable(),
   storageMode: z.enum(["database", "filing", "hybrid"]).nullable().optional(),
   changeDescription: z.string().optional(),
@@ -111,10 +112,10 @@ export type UpdateDocument = z.infer<typeof UpdateDocumentSchema>
  * Create rollout schema
  */
 export const CreateRolloutSchema = z.object({
-  documentId: z.string().uuid(),
+  documentId: z.string().guid(),
   name: z.string().max(200).optional(), // Defaults to "Rollout - dd/mm/yy" if not provided
   targetType: rolloutTargetTypeEnum,
-  targetId: z.string().uuid().optional().nullable(),
+  targetId: z.string().guid().optional().nullable(),
   requirement: rolloutRequirementEnum.default("optional"),
   dueDate: z.string().optional().nullable(),
   isActive: z.boolean().default(true),
@@ -126,14 +127,14 @@ export type CreateRollout = z.infer<typeof CreateRolloutSchema>
 /**
  * Update rollout schema
  */
-export const UpdateRolloutSchema = CreateRolloutSchema.partial()
+export const UpdateRolloutSchema = partialUpdate(CreateRolloutSchema)
 export type UpdateRollout = z.infer<typeof UpdateRolloutSchema>
 
 /**
  * Create acknowledgment schema
  */
 export const CreateAcknowledgmentSchema = z.object({
-  documentId: z.string().uuid(),
+  documentId: z.string().guid(),
   status: acknowledgmentStatusEnum.default("pending"),
   versionAcknowledged: z.string().optional(),
   notes: z.string().max(1000).optional(),
@@ -162,7 +163,7 @@ export type UpdateAcknowledgment = z.infer<typeof UpdateAcknowledgmentSchema>
  * Create version schema
  */
 export const CreateVersionSchema = z.object({
-  documentId: z.string().uuid(),
+  documentId: z.string().guid(),
   version: z.string().min(1),
   changeDescription: z.string().optional(),
   changeSummary: z.string().max(200).optional(),

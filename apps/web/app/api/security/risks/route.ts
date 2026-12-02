@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
+import { partialUpdate } from "@/lib/zod-partial"
 import { db } from "@/lib/db"
 import { 
   securityRisks,
@@ -31,7 +32,7 @@ const createRiskSchema = z.object({
   title: z.string().min(1, "Title is required").max(200),
   description: z.string().optional(),
   category: z.enum(riskCategoryValues).default("operational"),
-  ownerId: z.string().uuid().optional().nullable(),
+  ownerId: z.string().guid().optional().nullable(),
   inherentLikelihood: z.enum(riskLikelihoodValues).default("medium"),
   inherentImpact: z.enum(riskImpactValues).default("moderate"),
   status: z.enum(riskStatusValues).default("identified"),
@@ -39,10 +40,10 @@ const createRiskSchema = z.object({
   treatmentPlan: z.string().optional(),
   treatmentDueDate: z.string().optional(),
   affectedAssets: z.string().optional(),
-  controlIds: z.array(z.string().uuid()).optional(),
+  controlIds: z.array(z.string().guid()).optional(),
 })
 
-const updateRiskSchema = createRiskSchema.partial().extend({
+const updateRiskSchema = partialUpdate(createRiskSchema).extend({
   residualLikelihood: z.enum(riskLikelihoodValues).optional().nullable(),
   residualImpact: z.enum(riskImpactValues).optional().nullable(),
   lastReviewedAt: z.string().optional(),
@@ -55,7 +56,7 @@ const querySchema = z.object({
   status: z.enum(riskStatusValues).optional(),
   inherentLevel: z.enum(riskLevelValues).optional(),
   residualLevel: z.enum(riskLevelValues).optional(),
-  ownerId: z.string().uuid().optional(),
+  ownerId: z.string().guid().optional(),
   page: z.coerce.number().int().min(1).optional().default(1),
   limit: z.coerce.number().int().min(1).max(100).optional().default(50),
 })
@@ -207,7 +208,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("Error fetching risks:", error)
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Invalid query parameters", details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: "Invalid query parameters", details: error.issues }, { status: 400 })
     }
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
@@ -303,7 +304,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Error creating risk:", error)
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Validation error", details: error.errors }, { status: 400 })
+      return NextResponse.json({ error: "Validation error", details: error.issues }, { status: 400 })
     }
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }

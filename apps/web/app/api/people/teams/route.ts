@@ -17,8 +17,8 @@ import { z } from "zod"
 const CreateTeamSchema = z.object({
   name: z.string().min(1, "Name is required").max(100, "Name too long"),
   description: z.string().max(500, "Description too long").optional(),
-  leadId: z.string().uuid().nullable().optional(),
-  parentTeamId: z.string().uuid().nullable().optional(),
+  leadId: z.string().guid().nullable().optional(),
+  parentTeamId: z.string().guid().nullable().optional(),
   sortOrder: z.number().int().optional(),
   positionX: z.number().int().optional(),
   positionY: z.number().int().optional(),
@@ -27,10 +27,10 @@ const CreateTeamSchema = z.object({
 // Bulk update schema for designer
 const BulkUpdateTeamsSchema = z.object({
   updates: z.array(z.object({
-    id: z.string().uuid(),
+    id: z.string().guid(),
     positionX: z.number().int().optional(),
     positionY: z.number().int().optional(),
-    parentTeamId: z.string().uuid().nullable().optional(),
+    parentTeamId: z.string().guid().nullable().optional(),
     sortOrder: z.number().int().optional(),
   })),
 })
@@ -301,7 +301,7 @@ export async function POST(request: NextRequest) {
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Validation failed", details: error.errors },
+        { error: "Validation failed", details: error.issues },
         { status: 400 }
       )
     }
@@ -385,7 +385,7 @@ export async function PUT(request: NextRequest) {
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Validation failed", details: error.errors },
+        { error: "Validation failed", details: error.issues },
         { status: 400 }
       )
     }
