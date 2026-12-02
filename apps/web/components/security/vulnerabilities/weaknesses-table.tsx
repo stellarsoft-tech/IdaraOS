@@ -41,8 +41,8 @@ export function WeaknessesTable({
     () =>
       (severities.length === 0 ? weaknesses : weaknesses.filter((w) => severities.includes(w.severity))).map((w) => ({
         ...w,
-        // Searchable text: id, CVE alias, title, affected software
-        search: [w.id, w.cveId, w.title, ...w.software].filter(Boolean).join(" "),
+        // Searchable text: id, CVE alias, title, affected software, device names
+        search: [w.id, w.cveId, w.title, ...w.software, ...(w.devices ?? [])].filter(Boolean).join(" "),
       })),
     [weaknesses, severities]
   )
@@ -90,6 +90,20 @@ export function WeaknessesTable({
         ),
       },
       {
+        id: "deviceNames",
+        accessorFn: (row) => (row.devices ?? []).join(", "),
+        header: "Device name",
+        cell: ({ row }) => {
+          const devices = row.original.devices ?? []
+          return (
+            <span className="line-clamp-2 max-w-[220px] text-sm" title={devices.join(", ")}>
+              {devices.slice(0, 2).join(", ")}
+              {devices.length > 2 && <span className="text-muted-foreground">{` +${devices.length - 2} more`}</span>}
+            </span>
+          )
+        },
+      },
+      {
         accessorKey: "deviceCount",
         header: "Devices",
         cell: ({ row }) => <span className="tabular-nums">{row.original.deviceCount}</span>,
@@ -131,7 +145,7 @@ export function WeaknessesTable({
       getRowId={(row) => row.id}
       onRowClick={(row) => onSelect(row.id)}
       searchKey="search"
-      searchPlaceholder="Search CVE, title or software..."
+      searchPlaceholder="Search CVE, title, software or device..."
       state={{ columnVisibility: { search: false } }}
       enableSorting
       enableExport

@@ -49,6 +49,8 @@ export interface Weakness {
   knownExploited: boolean
   publishedAt: string | null
   deviceCount: number
+  /** Hostnames of the devices with this weakness open, A-Z */
+  devices: string[]
   software: string[]
   fixedIn: string | null
   firstSeenAt: string
