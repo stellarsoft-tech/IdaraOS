@@ -358,6 +358,74 @@ export type CompleteJobResult =
   | { ok: true; job: AgentJob }
   | { ok: false; status: number; error: string }
 
+// A reset reports "started" BEFORE it wipes (the wipe restarts the device before a final report could
+// arrive), which finishes the job as succeeded. If the wipe call then fails, the agent sends its real
+// result as a second report: accept that one failure for a while, so the job shows the failure
+// instead of a false success.
+const LATE_RESET_FAILURE_MS = 60 * 60_000
+
+/** A failure report for a reset-windows job that already reported "started" (agent 1.12.1+) */
+export function isLateResetFailure(
+  job: Pick<AgentJob, "type" | "status" | "payload" | "finishedAt">,
+  report: Pick<JobReport, "exitCode">,
+  now: Date
+): boolean {
+  const actionKey = (job.payload as { actionKey?: string | null } | null)?.actionKey
+  return (
+    job.type === "action" &&
+    actionKey === WIPE_ACTION_KEY &&
+    job.status === "succeeded" &&
+    report.exitCode != null &&
+    report.exitCode !== 0 &&
+    !!job.finishedAt &&
+    now.getTime() - new Date(job.finishedAt).getTime() < LATE_RESET_FAILURE_MS
+  )
+}
+
+async function failStartedReset(
+  device: SoftwareUpdateDevice,
+  job: AgentJob,
+  report: JobReport,
+  now: Date
+): Promise<CompleteJobResult> {
+  const result = actionJobResult(report.exitCode, report.message)
+  const [failed] = await db
+    .update(agentJobs)
+    .set({
+      status: "failed",
+      result: { exitCode: result.exitCode, rebootRequired: false, message: result.message },
+      error: result.message,
+      log: truncateLog(report.log),
+      finishedAt: now,
+      updatedAt: now,
+    })
+    .where(and(eq(agentJobs.id, job.id), eq(agentJobs.status, "succeeded")))
+    .returning()
+  if (!failed) return { ok: false, status: 409, error: "This job isn't waiting for a result" }
+
+  const p = job.payload as { actionKey?: string | null; name?: string | null; param?: string | null }
+  await createAuditLog(
+    { orgId: device.orgId, actor: AGENT_ACTOR },
+    {
+      module: "security.software-updates",
+      action: "device_action_failed",
+      entityType: "software_update_device",
+      entityId: device.id,
+      entityName: device.hostname,
+      description: `${p.name ?? "Reset Windows"} on ${device.hostname} failed after starting: ${result.message}`,
+      metadata: {
+        actionKey: p.actionKey ?? null,
+        actionName: p.name ?? null,
+        param: p.param ?? null,
+        exitCode: result.exitCode,
+        message: result.message ?? null,
+        output: truncateLog(report.log),
+      },
+    }
+  )
+  return { ok: true, job: failed }
+}
+
 /**
  * The device reports a job's result
  */
@@ -373,6 +441,7 @@ export async function completeJob(
     .where(and(eq(agentJobs.id, jobId), eq(agentJobs.deviceId, device.id)))
     .limit(1)
   if (!job) return { ok: false, status: 404, error: "Job not found" }
+  if (isLateResetFailure(job, report, now)) return failStartedReset(device, job, report, now)
   if (job.status !== "sent") return { ok: false, status: 409, error: "This job isn't waiting for a result" }
 
   // Action jobs have no winget/retry semantics: success is exit 0, and a failure is just reported.

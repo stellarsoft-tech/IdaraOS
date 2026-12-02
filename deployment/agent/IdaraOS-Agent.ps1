@@ -40,7 +40,7 @@
 param([switch]$Pair)
 
 $ErrorActionPreference = "Stop"
-$AgentVersion = "1.12.0"
+$AgentVersion = "1.12.1"
 
 $BaseDir = Join-Path $env:ProgramData "IdaraOS\Agent"
 $ConfigPath = Join-Path $BaseDir "config.json"
@@ -694,28 +694,85 @@ function Clear-UpdateCache {
     return @{ exitCode = 0; message = "Cleared the Windows Update cache"; log = $sb.ToString() }
 }
 
-# Reset this PC - remove everything (Owner-triggered remote wipe). Reports "started" to the server
-# FIRST and only wipes if that was accepted, so a wipe always leaves a record and a stale/cancelled job
-# never triggers a reset. Uses the MDM RemoteWipe CSP (works as SYSTEM with no MDM enrollment); falls
-# back to systemreset.exe. IRREVERSIBLE.
+# Reset this PC - remove everything (Owner-triggered remote wipe), through the MDM RemoteWipe CSP's
+# WMI bridge (works as SYSTEM with no MDM enrollment). IRREVERSIBLE.
+#   1. Preflight: the RemoteWipe instance must exist and Windows RE must be usable - otherwise the
+#      job fails with the reason and nothing is touched.
+#   2. Report "started" to the server and only wipe if that was accepted, so a wipe always leaves a
+#      record and a stale/cancelled job never triggers a reset.
+#   3. doWipeMethod (= Settings > Reset this PC > Remove everything). If it fails, the job's result
+#      goes back as a failure - the server accepts that late report for a reset it marked started.
+# The WMI key is ParentID './Vendor/MSFT' + InstanceID 'RemoteWipe' (Microsoft's documented filter);
+# './Vendor/MSFT/RemoteWipe' is the CSP node path and matches nothing (agent <= 1.12.0's bug).
+$RemoteWipeNamespace = "root\cimv2\mdm\dmmap"
+
+function Get-RemoteWipeInstance {
+    Get-CimInstance -Namespace $RemoteWipeNamespace -ClassName MDM_RemoteWipe `
+        -Filter "ParentID='./Vendor/MSFT' and InstanceID='RemoteWipe'" -ErrorAction Stop | Select-Object -First 1
+}
+
+# "Enabled", "Disabled" or "Unknown" (reagentc missing, or its output in another language)
+function Get-WinReStatus {
+    $reagentc = Join-Path $env:SystemRoot "System32\reagentc.exe"
+    if (-not (Test-Path $reagentc)) { return "Unknown" }
+    $info = (& $reagentc /info 2>&1 | Out-String)
+    if ($info -match 'Windows RE status:\s*Enabled') { return "Enabled" }
+    if ($info -match 'Windows RE status:\s*Disabled') { return "Disabled" }
+    return "Unknown"
+}
+
 function Invoke-WindowsReset([string]$JobId, [string]$Authorization) {
+    # 1. Preflight - fail with a reason before anything is reported or wiped
+    try {
+        $instance = Get-RemoteWipeInstance
+    } catch {
+        return @{ exitCode = 1; message = "Remote wipe isn't available on this device: $($_.Exception.Message)"; log = $null }
+    }
+    if (-not $instance) {
+        return @{ exitCode = 1; message = "Remote wipe isn't available on this device (no MDM_RemoteWipe instance)"; log = $null }
+    }
+    $winRe = Get-WinReStatus
+    if ($winRe -eq "Disabled") {
+        # Reset boots into Windows RE; turn it back on (harmless) before giving up
+        & (Join-Path $env:SystemRoot "System32\reagentc.exe") /enable 2>&1 | Out-Null
+        $winRe = Get-WinReStatus
+        if ($winRe -eq "Disabled") {
+            return @{ exitCode = 1; message = "Windows Recovery (WinRE) is disabled and couldn't be enabled - reset can't run. Check 'reagentc /info' on the device."; log = $null }
+        }
+        Write-Log "  reset: re-enabled Windows RE"
+    }
+
+    # 2. Record the reset before wiping
     try {
         Invoke-IdaraOS -Path "/api/updater/v1/jobs/$JobId" -Body @{ exitCode = 0; message = "Reset started - wiping now" } -Authorization $Authorization | Out-Null
     } catch {
         return @{ exitCode = 1; message = "Couldn't confirm the reset with the server - aborted"; log = $null }
     }
+
+    # 3. Wipe. doWipeProtectedMethod first: once started it can't be stopped by rebooting or powering
+    #    off (what you want for a lost/stolen device). If Windows refuses it, fall back to doWipeMethod,
+    #    the standard "Reset this PC - remove everything".
+    $session = $null
+    $failures = @()
     try {
-        $instance = Get-CimInstance -Namespace "root/cimv2/mdm/dmmap" -ClassName MDM_RemoteWipe -Filter "ParentID='./Vendor/MSFT/RemoteWipe' and InstanceID='RemoteWipe'" -ErrorAction Stop
-        Invoke-CimMethod -InputObject $instance -MethodName doWipeProtectedMethod -Arguments @{ param = "" } -ErrorAction Stop | Out-Null
-        return @{ exitCode = 0; message = "Remote wipe initiated (MDM_RemoteWipe)"; log = $null }
-    } catch {
-        $cimErr = $_.Exception.Message
-        try {
-            & "$env:SystemRoot\System32\systemreset.exe" --factoryreset --quiet
-            return @{ exitCode = 0; message = "Factory reset started via systemreset"; log = $null }
-        } catch {
-            return @{ exitCode = 1; message = ("Wipe failed: {0}" -f $cimErr); log = $null }
+        $session = New-CimSession -ErrorAction Stop
+        foreach ($method in @("doWipeProtectedMethod", "doWipeMethod")) {
+            try {
+                $params = New-Object Microsoft.Management.Infrastructure.CimMethodParametersCollection
+                $params.Add([Microsoft.Management.Infrastructure.CimMethodParameter]::Create("param", "", "String", "In"))
+                $result = $session.InvokeMethod($RemoteWipeNamespace, $instance, $method, $params)
+                $code = if ($result -and $result.ReturnValue) { $result.ReturnValue.Value } else { $null }
+                if ($code -and [uint32]$code -ne 0) { $failures += "$method returned $code"; continue }
+                return @{ exitCode = 0; message = "Remote wipe initiated ($method) - the device restarts into Reset this PC"; log = $null }
+            } catch {
+                $failures += "${method}: $($_.Exception.Message)"
+            }
         }
+        return @{ exitCode = 1; message = ("Windows refused the wipe - {0}" -f ($failures -join "; ")); log = $null }
+    } catch {
+        return @{ exitCode = 1; message = "Wipe failed: $($_.Exception.Message)"; log = $null }
+    } finally {
+        if ($session) { Remove-CimSession $session -ErrorAction SilentlyContinue }
     }
 }
 
@@ -745,7 +802,7 @@ function Invoke-ActionJob($Job, [string]$Authorization) {
         $report.exitCode = $result.exitCode
         $report.message = $result.message
         if ($result.log) { $report.log = Limit-Text ([string]$result.log) }
-        Write-Log ("  action {0} exited {1}" -f $key, $result.exitCode)
+        Write-Log ("  action {0} exited {1}: {2}" -f $key, $result.exitCode, $result.message)
     } catch {
         $report.exitCode = 1
         $report.message = "Error: $($_.Exception.Message)"
