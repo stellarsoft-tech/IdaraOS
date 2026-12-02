@@ -21,7 +21,7 @@ import {
   severityFromMsrc,
   VULNERABILITY_PRODUCTS,
 } from "../../lib/security/vulnerabilities"
-import { fixedRevisionFor, nvdRangesFor, osvFixedVersion, osvSeverity } from "../../lib/security/vulnerability-feeds"
+import { fixedRevisionFor, nvdApiKeyFrom, nvdRangesFor, osvFixedVersion, osvSeverity } from "../../lib/security/vulnerability-feeds"
 
 describe("severity scale", () => {
   it("bands CVSS scores into Critical / High / Medium / Low", () => {
@@ -290,5 +290,18 @@ describe("OSV parsing", () => {
     expect(osvFixedVersion(advisory, { ecosystem: "npm", name: "lodash", version: "4.17.15" })).toBe("4.17.19")
     expect(osvFixedVersion(advisory, { ecosystem: "npm", name: "lodash-es", version: "4.17.15" })).toBe("4.17.20")
     expect(osvFixedVersion(advisory, { ecosystem: "npm", name: "other", version: "1.0.0" })).toBeNull()
+  })
+})
+
+describe("nvdApiKeyFrom", () => {
+  it("trims whitespace and quotes pasted around the key", () => {
+    expect(nvdApiKeyFrom("  abc-123\n")).toBe("abc-123")
+    expect(nvdApiKeyFrom('"abc-123"')).toBe("abc-123")
+    expect(nvdApiKeyFrom("'abc-123' ")).toBe("abc-123")
+  })
+  it("treats empty values as no key", () => {
+    expect(nvdApiKeyFrom(undefined)).toBeUndefined()
+    expect(nvdApiKeyFrom("")).toBeUndefined()
+    expect(nvdApiKeyFrom('  ""  ')).toBeUndefined()
   })
 })
